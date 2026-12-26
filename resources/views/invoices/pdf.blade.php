@@ -5,7 +5,7 @@
     <title>{{ $invoice->invoice_no }}</title>
     <style>
         body {
-            font-family: notosanskhmer, DejaVu Sans, sans-serif;
+            font-family: dejavusans, notosanskhmer, sans-serif;
             font-size: 11.5px;
             color: #1e293b;
             margin: 0;

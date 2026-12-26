@@ -42,10 +42,12 @@ class InvoicePdfService
                         'useKashida' => 75,
                     ],
                 ],
-                'default_font' => 'notosanskhmer',
+                'default_font' => 'dejavusans',
                 'autoScriptToLang' => true,
                 'autoLangToFont' => true,
+                'useSubstitutions' => true,
             ]);
+            $mpdf->backupSubsFont = ['notosanskhmer', 'dejavusans'];
 
             $mpdf->SetTitle("Invoice {$invoice->invoice_no}");
             $mpdf->WriteHTML($html);

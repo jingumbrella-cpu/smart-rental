@@ -67,14 +67,30 @@ class TelegramBotService
         );
 
         try {
+            $pdfBytes = file_get_contents($fullPdfPath);
+            if ($pdfBytes === false) {
+                Log::warning('Telegram sendInvoicePdf could not read PDF file', ['path' => $fullPdfPath]);
+                return false;
+            }
+
             $response = Http::timeout(20)
-                ->attach('document', fopen($fullPdfPath, 'r'), "{$invoice->invoice_no}.pdf")
+                ->attach('document', $pdfBytes, "{$invoice->invoice_no}.pdf")
                 ->post("https://api.telegram.org/bot{$this->botToken}/sendDocument", [
                     'chat_id' => $chatId,
                     'caption' => $caption,
                 ]);
 
-            return $response->successful();
+            if (! $response->successful()) {
+                Log::warning('Telegram sendInvoicePdf failed', [
+                    'chat_id' => $chatId,
+                    'invoice_id' => $invoice->id,
+                    'status' => $response->status(),
+                    'body' => $response->body(),
+                ]);
+                return false;
+            }
+
+            return true;
         } catch (\Throwable $e) {
             Log::error('Telegram sendInvoicePdf exception', ['error' => $e->getMessage()]);
             return false;

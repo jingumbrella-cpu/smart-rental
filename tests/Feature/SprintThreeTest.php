@@ -88,5 +88,33 @@ class SprintThreeTest extends TestCase
         $invoice->refresh();
         $this->assertSame('approved', $payment->status);
         $this->assertSame('paid', $invoice->status);
+
+        // 5. Re-linking same chat_id to another tenant must NOT throw UNIQUE 500 error
+        $otherTenant = Tenant::where('id', '!=', $tenant->id)->firstOrFail();
+        $this->postJson('/telegram/webhook', [
+            'message' => [
+                'chat' => ['id' => 999888],
+                'from' => ['username' => 'dara_test'],
+                'text' => "/start {$otherTenant->link_token}",
+            ],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => 'secret123'])->assertOk();
+
+        $this->assertNull($tenant->fresh()->telegram_chat_id);
+        $this->assertSame('999888', $otherTenant->fresh()->telegram_chat_id);
+
+        // 6. /invoice auto-generates PDF on demand when pdf_path is missing
+        $otherInvoice = Invoice::where('tenant_id', $otherTenant->id)->firstOrFail();
+        $otherInvoice->update(['pdf_path' => null]);
+
+        $this->postJson('/telegram/webhook', [
+            'message' => [
+                'chat' => ['id' => 999888],
+                'text' => '/invoice',
+            ],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => 'secret123'])->assertOk();
+
+        $otherInvoice->refresh();
+        $this->assertNotNull($otherInvoice->pdf_path);
+        Storage::disk('public')->assertExists($otherInvoice->pdf_path);
     }
 }
