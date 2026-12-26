@@ -1,0 +1,1093 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thesis Defense Presentation — Smart Rental Property Management System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #f8fafc;
+            --primary: #4f46e5;
+            --primary-soft: #eef2ff;
+            --accent: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --text: #0f172a;
+            --muted: #475569;
+            --border: #cbd5e1;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Kantumruy Pro', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .progress-track {
+            height: 5px;
+            background: rgba(255,255,255,0.12);
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #6366f1, #0ea5e9, #10b981);
+            width: 7.14%;
+            transition: width 0.3s ease;
+        }
+
+        .deck-stage {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .scaler {
+            width: 1280px;
+            height: 720px;
+            transform-origin: center center;
+            flex-shrink: 0;
+        }
+
+        .slide {
+            display: none;
+            width: 1280px;
+            height: 720px;
+            background: #ffffff;
+            border-radius: 22px;
+            box-shadow: 0 28px 65px rgba(0, 0, 0, 0.48);
+            padding: 44px 56px 32px;
+            position: relative;
+            overflow: hidden;
+            flex-direction: column;
+        }
+
+        .slide.active {
+            display: flex;
+            animation: fadeIn 0.25s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .slide.hero {
+            background: linear-gradient(135deg, #0f172a 0%, #312e81 55%, #0f172a 100%);
+            color: #f8fafc;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .slide-badge {
+            display: inline-block;
+            font-size: 14.5px;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            margin-bottom: 12px;
+            align-self: flex-start;
+        }
+
+        .hero .slide-badge {
+            background: rgba(99, 102, 241, 0.25);
+            color: #c7d2fe;
+            border: 1px solid rgba(199, 210, 254, 0.35);
+            align-self: center;
+        }
+
+        .slide h1 {
+            font-size: 40px;
+            line-height: 1.42;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+
+        .slide h2 {
+            font-size: 32px;
+            line-height: 1.32;
+            color: #0f172a;
+            margin-bottom: 22px;
+            font-weight: 700;
+        }
+
+        .hero .subtitle {
+            font-size: 21px;
+            color: #c7d2fe;
+            max-width: 960px;
+            margin-bottom: 34px;
+            line-height: 1.55;
+        }
+
+        .hero-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(300px, 1fr));
+            gap: 16px 40px;
+            text-align: left;
+            background: rgba(255,255,255,0.09);
+            border: 1px solid rgba(255,255,255,0.18);
+            padding: 24px 34px;
+            border-radius: 16px;
+            font-size: 18px;
+            line-height: 1.65;
+            color: #f1f5f9;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; flex: 1; align-content: start; }
+        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; flex: 1; align-content: start; }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+
+        .card {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 16px;
+            padding: 22px 24px;
+        }
+
+        .card.indigo { background: #eef2ff; border-color: #c7d2fe; }
+        .card.emerald { background: #ecfdf5; border-color: #a7f3d0; }
+        .card.sky { background: #f0f9ff; border-color: #bae6fd; }
+        .card.amber { background: #fffbeb; border-color: #fde68a; }
+        .card.rose { background: #fff1f2; border-color: #fecdd3; }
+
+        .card h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: #0f172a;
+            line-height: 1.4;
+        }
+
+        .card p, .card li {
+            font-size: 17.5px;
+            line-height: 1.72;
+            color: #1e293b;
+        }
+
+        ul.clean { list-style: none; }
+        ul.clean li {
+            position: relative;
+            padding-left: 24px;
+            margin-bottom: 10px;
+            font-size: 17.5px;
+            line-height: 1.68;
+            color: #1e293b;
+        }
+        ul.clean li::before {
+            content: "▸";
+            position: absolute;
+            left: 2px;
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 18px;
+        }
+
+        .kpi-num {
+            font-size: 42px;
+            font-weight: 700;
+            color: var(--primary);
+            line-height: 1.15;
+            margin-bottom: 8px;
+        }
+
+        /* Architecture Layer Boxes */
+        .layer-stack {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .layer-box {
+            border-radius: 16px;
+            padding: 20px 28px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+        }
+
+        .layer-1 { background: linear-gradient(90deg, #4338ca, #6366f1); }
+        .layer-2 { background: linear-gradient(90deg, #0369a1, #0ea5e9); }
+        .layer-3 { background: linear-gradient(90deg, #047857, #10b981); }
+
+        .layer-box h3 { font-size: 22px; margin-bottom: 6px; }
+        .layer-box p { font-size: 17px; opacity: 0.96; line-height: 1.5; }
+        .layer-tag {
+            font-size: 16px;
+            font-weight: 600;
+            background: rgba(255,255,255,0.22);
+            padding: 8px 20px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .layer-arrow {
+            text-align: center;
+            font-size: 16px;
+            font-weight: 700;
+            color: #475569;
+            line-height: 1.2;
+        }
+
+        /* Workflow Diagram Styles */
+        .wf-row {
+            display: grid;
+            grid-template-columns: 1fr 42px 1fr 42px 1fr 42px 1fr;
+            align-items: stretch;
+            gap: 6px;
+        }
+
+        .wf-node {
+            border-radius: 16px;
+            padding: 18px 16px;
+            border: 2px solid #cbd5e1;
+            background: #f8fafc;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            min-height: 168px;
+        }
+
+        .wf-node.indigo { background: #eef2ff; border-color: #6366f1; }
+        .wf-node.sky { background: #f0f9ff; border-color: #0ea5e9; }
+        .wf-node.amber { background: #fffbeb; border-color: #f59e0b; }
+        .wf-node.emerald { background: #ecfdf5; border-color: #10b981; }
+        .wf-node.rose { background: #fff1f2; border-color: #f43f5e; }
+
+        .wf-step {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #1e293b;
+            color: #fff;
+            font-weight: 700;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .wf-node.indigo .wf-step { background: #4f46e5; }
+        .wf-node.sky .wf-step { background: #0284c7; }
+        .wf-node.amber .wf-step { background: #d97706; }
+        .wf-node.emerald .wf-step { background: #059669; }
+        .wf-node.rose .wf-step { background: #e11d48; }
+
+        .wf-title {
+            font-size: 17.5px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .wf-desc {
+            font-size: 15px;
+            line-height: 1.55;
+            color: #334155;
+        }
+
+        .wf-arrow {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            font-weight: 700;
+            color: #4f46e5;
+        }
+
+        .wf-turn-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 24px;
+            margin: 8px 0;
+            background: #f1f5f9;
+            border-radius: 10px;
+            font-size: 15.5px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        /* Telegram Flow Lane Diagram */
+        .lane-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            flex: 1;
+            align-content: center;
+        }
+
+        .lane {
+            display: grid;
+            grid-template-columns: 205px 1fr 34px 1fr 34px 1fr;
+            align-items: center;
+            gap: 8px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 14px 18px;
+        }
+
+        .lane-label {
+            font-size: 17px;
+            font-weight: 700;
+            color: #0f172a;
+            padding-right: 10px;
+            border-right: 3px solid #4f46e5;
+            line-height: 1.4;
+        }
+
+        .lane.sky-lane .lane-label { border-right-color: #0284c7; }
+        .lane.emerald-lane .lane-label { border-right-color: #059669; }
+        .lane.amber-lane .lane-label { border-right-color: #d97706; }
+
+        .lane-box {
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 15.5px;
+            line-height: 1.5;
+            color: #1e293b;
+            text-align: center;
+        }
+
+        .lane-box strong { color: #312e81; }
+        .lane-arrow {
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        /* DB Schema Pills */
+        .table-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 6px;
+        }
+
+        .db-pill {
+            background: #f8fafc;
+            border: 1.5px solid #cbd5e1;
+            border-left: 5px solid var(--primary);
+            border-radius: 12px;
+            padding: 15px 18px;
+        }
+
+        .db-pill code { font-size: 18px; font-weight: 700; color: #312e81; }
+        .db-pill div { font-size: 15.5px; color: #334155; margin-top: 5px; line-height: 1.5; }
+
+        /* Data Table */
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 16.5px;
+            margin-top: 6px;
+        }
+
+        table.data th {
+            background: #f1f5f9;
+            padding: 11px 14px;
+            text-align: left;
+            border-bottom: 2px solid #94a3b8;
+            color: #1e293b;
+            font-weight: 700;
+        }
+
+        table.data td {
+            padding: 11px 14px;
+            border-bottom: 1px solid #e2e8f0;
+            color: #1e293b;
+            line-height: 1.5;
+        }
+
+        .tag-pass {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 999px;
+            font-size: 14.5px;
+            font-weight: 700;
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .step-row {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 14px 20px;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            margin-bottom: 13px;
+            font-size: 18px;
+            line-height: 1.55;
+        }
+
+        .step-num {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            font-weight: 700;
+            font-size: 19px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        code {
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            font-size: 0.92em;
+            background: rgba(99,102,241,0.1);
+            padding: 1px 6px;
+            border-radius: 5px;
+            color: #312e81;
+        }
+
+        .slide-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #64748b;
+        }
+
+        .hero .slide-footer {
+            border-top-color: rgba(255,255,255,0.14);
+            color: rgba(226,232,240,0.75);
+            width: 100%;
+        }
+
+        .controls {
+            height: 60px;
+            background: rgba(15, 23, 42, 0.96);
+            border-top: 1px solid rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            color: #cbd5e1;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+
+        .btn {
+            background: #334155;
+            color: #f8fafc;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn:hover { background: #4f46e5; }
+        .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+        .hint { color: #94a3b8; font-size: 13.5px; }
+
+        @media print {
+            body { background: white; height: auto; overflow: visible; }
+            .controls, .progress-track { display: none !important; }
+            .deck-stage { display: block; padding: 0; }
+            .scaler { width: auto; height: auto; transform: none !important; }
+            .slide {
+                display: flex !important;
+                width: 100%;
+                height: 100vh;
+                box-shadow: none;
+                border-radius: 0;
+                page-break-after: always;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-track"><div class="progress-bar" id="progressBar"></div></div>
+
+    <main class="deck-stage" id="stage">
+        <div class="scaler" id="scaler">
+
+            <!-- SLIDE 1: TITLE -->
+            <section class="slide hero active">
+                <span class="slide-badge">MASTER'S IT THESIS DEFENSE • ឆ្នាំសិក្សា ២០២៦</span>
+                <h1>ប្រព័ន្ធគ្រប់គ្រងអគារបន្ទប់ជួល ខុនដូ<br>និងការចេញវិក្កយបត្រទឹកភ្លើងស្វ័យប្រវត្តិតាម Telegram Bot</h1>
+                <p class="subtitle">Smart Rental Property Management and Automated Utility Billing System with Telegram Bot Integration</p>
+                <div class="hero-meta">
+                    <div><strong>និស្សិតស្រាវជ្រាវ៖</strong> ប៊ុត ចំរើន </div>
+                    <div><strong>សាស្ត្រាចារ្យដឹកនាំ៖</strong> ស៊ិន ប៊ុនធឿន </div>
+                    <div><strong>មហាវិទ្យាល័យ៖</strong> ព័ត៌មានវិទ្យា (Information Technology)</div>
+                    <div><strong>បច្ចេកវិទ្យាស្នូល៖</strong> Laravel 12 • MySQL • mPDF • Telegram API</div>
+                </div>
+                <div class="slide-footer">
+                    <span>Smart Rental Property Management System</span>
+                    <span>Slide 1 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 2: PROBLEM STATEMENT -->
+            <section class="slide">
+                <span class="slide-badge">១. បញ្ហាប្រឈម (PROBLEM STATEMENT)</span>
+                <h2>ហេតុអ្វីបានជាត្រូវការប្រព័ន្ធនេះ?</h2>
+                <div class="grid-2">
+                    <div class="card rose">
+                        <h3>១. កត់ត្រា និងគណនាដោយដៃយឺតយ៉ាវ</h3>
+                        <p>ការកត់លេខកុងទ័រលើក្រដាស ឬ Excel ងាយបង្កកំហុសគណនា ជាពិសេសពេលអនុវត្តកាំតម្លៃទឹកភ្លើងខុសគ្នា (Tiered Utility Rates)។</p>
+                    </div>
+                    <div class="card amber">
+                        <h3>២. បញ្ជូនវិក្កយបត្រខ្វះប្រសិទ្ធភាព</h3>
+                        <p>ម្ចាស់អគារត្រូវដើរចែកវិក្កយបត្រក្រដាសតាមបន្ទប់ ឬផ្ញើរូបភាពម្តងម្នាក់ៗ ធ្វើឱ្យពិបាកតាមដានស្ថានភាពបង់ប្រាក់។</p>
+                    </div>
+                    <div class="card sky">
+                        <h3>៣. ផ្ទៀងផ្ទាត់ Slip KHQR ស្មុគស្មាញ</h3>
+                        <p>ពិបាកផ្គូផ្គងរូបភាពវេរប្រាក់តាមធនាគារជាមួយលេខបន្ទប់នីមួយៗ និងខ្វះប្រវត្តិទុកជាភស្តុតាងផ្លូវការ។</p>
+                    </div>
+                    <div class="card indigo">
+                        <h3>៤. ខ្វះប្រព័ន្ធតាមដានកុងត្រា & ជួសជុល</h3>
+                        <p>ពិបាកដឹងជាមុនពេលកុងត្រាជួលជិតផុតកំណត់ និងខ្វះយន្តការតាមដានសំណើជួសជុលសម្ភារៈក្នុងបន្ទប់។</p>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>Problem Statement</span>
+                    <span>Slide 2 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 3: OBJECTIVES & SCOPE -->
+            <section class="slide">
+                <span class="slide-badge">២. គោលបំណង & វិសាលភាព (OBJECTIVES & SCOPE)</span>
+                <h2>វិសាលភាពការងាររបស់គម្រោង</h2>
+                <div class="grid-2">
+                    <div class="card emerald">
+                        <h3>✅ មុខងារត្រូវធ្វើ (In-Scope)</h3>
+                        <ul class="clean" style="margin-top:10px;">
+                            <li>Web Admin Portal (អគារ, បន្ទប់, អ្នកជួល, កុងត្រា)</li>
+                            <li>RBAC, User Management & Change Password</li>
+                            <li>ផ្ទាំងកត់កុងទ័រ Tablet-friendly & ក្បួនគណនា Flat/Tiered</li>
+                            <li>ផលិតវិក្កយបត្រ PDF ខ្មែរ (mPDF) + KHQR តាម Queue</li>
+                            <li>Telegram Bot Webhook (Deep-Link QR, Slip, ជួសជុល)</li>
+                            <li>របាយការណ៍ប្រចាំថ្ងៃ / ខែ & Export Excel (CSV)</li>
+                        </ul>
+                    </div>
+                    <div class="card">
+                        <h3>⛔ មុខងារមិនទាន់ធ្វើ (Out-of-Scope)</h3>
+                        <ul class="clean" style="margin-top:10px;">
+                            <li>ឧបករណ៍កុងទ័រឆ្លាតវៃ (IoT Hardware Sensors)</li>
+                            <li>ប្រព័ន្ធគណនេយ្យទ្វេភាគពន្ធដារ (Double-Entry)</li>
+                            <li>កម្មវិធីទូរស័ព្ទ Native iOS / Android ដាច់ដោយឡែក</li>
+                            <li>ការកាត់ប្រាក់ធនាគារ API ស្វ័យប្រវត្តិ ១០០% (ប្រើ KHQR + Admin អនុម័ត Slip)</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>Objectives & Scope</span>
+                    <span>Slide 3 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 4: METHODOLOGY -->
+            <section class="slide">
+                <span class="slide-badge">៣. វិធីសាស្ត្រស្រាវជ្រាវ (METHODOLOGY)</span>
+                <h2>DSRM + Agile Scrum (ផែនការ ៨ សប្តាហ៍)</h2>
+                <div class="grid-4" style="margin-bottom: 22px;">
+                    <div class="card indigo">
+                        <h3>សប្តាហ៍ ១–២</h3>
+                        <p>កំណត់បញ្ហា, Proposal, វិភាគតម្រូវការ និងគូស ER Diagram (3NF)</p>
+                    </div>
+                    <div class="card sky">
+                        <h3>សប្តាហ៍ ៣–៤</h3>
+                        <p><strong>Sprint 1:</strong> UI, MySQL, Login/RBAC, អគារ, បន្ទប់, អ្នកជួល & កុងត្រា</p>
+                    </div>
+                    <div class="card emerald">
+                        <h3>សប្តាហ៍ ៥–៦</h3>
+                        <p><strong>Sprint 2–3:</strong> កុងទ័រ, Billing, mPDF ខ្មែរ, Queue & Telegram Bot</p>
+                    </div>
+                    <div class="card amber">
+                        <h3>សប្តាហ៍ ៧–៨</h3>
+                        <p>ធ្វើតេស្ត (PHPUnit/UAT), User Manual, Diagrams & ការពារសារណា</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>បច្ចេកវិទ្យា & ឧបករណ៍អភិវឌ្ឍន៍ (Tech Stack)</h3>
+                    <p style="margin-top:8px; line-height:1.9;">
+                        <strong>Backend:</strong> Laravel 12 (PHP 8.2) &nbsp;•&nbsp;
+                        <strong>Frontend:</strong> Blade, Tailwind CSS, Alpine.js &nbsp;•&nbsp;
+                        <strong>Database:</strong> MySQL 8.4 (Laragon)<br>
+                        <strong>PDF Engine:</strong> mPDF (Noto Sans Khmer) + DomPDF fallback &nbsp;•&nbsp;
+                        <strong>Async:</strong> Laravel Job Queue &nbsp;•&nbsp;
+                        <strong>Tunnel:</strong> ngrok HTTPS Webhook
+                    </p>
+                </div>
+                <div class="slide-footer">
+                    <span>Methodology & Tech Stack</span>
+                    <span>Slide 4 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 5: 3-LAYER ARCHITECTURE -->
+            <section class="slide">
+                <span class="slide-badge">៤. ស្ថាបត្យកម្មប្រព័ន្ធ (SYSTEM ARCHITECTURE)</span>
+                <h2>ស្ថាបត្យកម្ម ៣ ស្រទាប់ (3-Layer Architecture)</h2>
+                <div class="layer-stack">
+                    <div class="layer-box layer-1">
+                        <div>
+                            <h3>Layer 1 — Web Admin & Staff Portal</h3>
+                            <p>Laravel 12 • Blade • Alpine.js • Tailwind CSS (Responsive Desktop & Tablet)</p>
+                        </div>
+                        <div class="layer-tag">Admin & Staff</div>
+                    </div>
+                    <div class="layer-arrow">↕ HTTP / REST Form Requests & Services ↕</div>
+                    <div class="layer-box layer-2">
+                        <div>
+                            <h3>Layer 2 — Automation, Billing & Queue Layer</h3>
+                            <p>UtilityBillingService (Flat/Tiered) • Job Queue • mPDF + KHQR • MySQL 8.4</p>
+                        </div>
+                        <div class="layer-tag">Async Worker</div>
+                    </div>
+                    <div class="layer-arrow">↕ Telegram Bot API (HTTPS Webhook + Secret Header) ↕</div>
+                    <div class="layer-box layer-3">
+                        <div>
+                            <h3>Layer 3 — Tenant Interface Layer</h3>
+                            <p>Telegram App • Deep-Link Token • ទទួល PDF, ផ្ញើ Slip KHQR & ជួសជុល</p>
+                        </div>
+                        <div class="layer-tag">Tenants</div>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>3-Layer Architecture</span>
+                    <span>Slide 5 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 6: WORKFLOW DIAGRAM (BILLING & PAYMENT) -->
+            <section class="slide">
+                <span class="slide-badge">៥. ដំណើរការការងារប្រព័ន្ធ (SYSTEM WORKFLOW DIAGRAM)</span>
+                <h2>លំហូរការងារចេញវិក្កយបត្រ & ទូទាត់ប្រាក់ស្វ័យប្រវត្តិ</h2>
+
+                <div class="wf-row">
+                    <div class="wf-node indigo">
+                        <div class="wf-step">1</div>
+                        <div class="wf-title">កត់លេខកុងទ័រ</div>
+                        <div class="wf-desc">Staff បញ្ចូលលេខភ្លើង/ទឹកថ្មីលើ Tablet (Auto-fill លេខចាស់)</div>
+                    </div>
+                    <div class="wf-arrow">→</div>
+                    <div class="wf-node sky">
+                        <div class="wf-step">2</div>
+                        <div class="wf-title">គណនាថ្លៃស្វ័យប្រវត្តិ</div>
+                        <div class="wf-desc">Billing Engine គណនាថ្លៃបន្ទប់ + Flat/Tiered + សេវាបន្ថែម</div>
+                    </div>
+                    <div class="wf-arrow">→</div>
+                    <div class="wf-node amber">
+                        <div class="wf-step">3</div>
+                        <div class="wf-title">បញ្ជូនទៅ Queue</div>
+                        <div class="wf-desc">Job Queue ផលិតវិក្កយបត្រ PDF ខ្មែរ (mPDF) + រូប KHQR</div>
+                    </div>
+                    <div class="wf-arrow">→</div>
+                    <div class="wf-node emerald">
+                        <div class="wf-step">4</div>
+                        <div class="wf-title">ផ្ញើតាម Telegram Bot</div>
+                        <div class="wf-desc">អ្នកជួលទទួលឯកសារ PDF ផ្ទាល់លើ Telegram ភ្លាមៗ</div>
+                    </div>
+                </div>
+
+                <div class="wf-turn-bar">
+                    <span>▼ ជំហានបន្ត៖ ដំណើរការទូទាត់ប្រាក់ និងផ្ទៀងផ្ទាត់បង្កាន់ដៃ (Payment & Verification)</span>
+                    <span>▼</span>
+                </div>
+
+                <div class="wf-row">
+                    <div class="wf-node emerald">
+                        <div class="wf-step">8</div>
+                        <div class="wf-title">PAID & ជូនដំណឹង</div>
+                        <div class="wf-desc">វិក្កយបត្រប្តូរជា <strong>PAID</strong> & Bot ផ្ញើសារបញ្ជាក់ទៅអ្នកជួល</div>
+                    </div>
+                    <div class="wf-arrow">←</div>
+                    <div class="wf-node indigo">
+                        <div class="wf-step">7</div>
+                        <div class="wf-title">Admin ផ្ទៀងផ្ទាត់</div>
+                        <div class="wf-desc">ពិនិត្យរូប Slip លើ Web Admin រួចចុច Approve ឬ Reject</div>
+                    </div>
+                    <div class="wf-arrow">←</div>
+                    <div class="wf-node rose">
+                        <div class="wf-step">6</div>
+                        <div class="wf-title">Webhook ទទួល Slip</div>
+                        <div class="wf-desc">រក្សាទុករូបភាពជា <strong>Pending</strong> & ជូនដំណឹងទៅ Admin</div>
+                    </div>
+                    <div class="wf-arrow">←</div>
+                    <div class="wf-node sky">
+                        <div class="wf-step">5</div>
+                        <div class="wf-title">អ្នកជួលបង់ KHQR</div>
+                        <div class="wf-desc">ស្កេន KHQR បង់ប្រាក់ រួចផ្ញើរូបភាព Slip ចូលក្នុង Bot</div>
+                    </div>
+                </div>
+
+                <div class="slide-footer">
+                    <span>End-to-End Billing & Payment Workflow Diagram</span>
+                    <span>Slide 6 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 7: TELEGRAM BOT & MAINTENANCE WORKFLOW DIAGRAM -->
+            <section class="slide">
+                <span class="slide-badge">៦. ដំណើរការ TELEGRAM BOT (INTERACTION WORKFLOW)</span>
+                <h2>លំហូរការងារ Telegram Bot & សំណើជួសជុល</h2>
+                <div class="lane-grid">
+                    <div class="lane">
+                        <div class="lane-label">🔗 ភ្ជាប់គណនី<br>(Deep-Link)</div>
+                        <div class="lane-box">Admin បង្កើតកុងត្រា<br>& QR <strong>Deep-Link Token</strong></div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">អ្នកជួលស្កេន QR<br>ផ្ញើ <strong>/start token</strong></div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">Webhook ភ្ជាប់<br><strong>telegram_chat_id</strong> ជោគជ័យ</div>
+                    </div>
+
+                    <div class="lane sky-lane">
+                        <div class="lane-label">📄 ពិនិត្យវិក្កយបត្រ<br>(& ប្រវត្តិ)</div>
+                        <div class="lane-box">អ្នកជួលវាយ<br><strong>/invoice</strong> ឬ <strong>/history</strong></div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">ប្រព័ន្ធទាញទិន្នន័យ<br>ពី MySQL & Storage</div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">ផ្ញើ <strong>PDF + KHQR</strong> ឬ<br>បញ្ជី 5 ខែចុងក្រោយ</div>
+                    </div>
+
+                    <div class="lane emerald-lane">
+                        <div class="lane-label">💳 ផ្ញើ Slip<br>បង់ប្រាក់</div>
+                        <div class="lane-box">អ្នកជួលផ្ញើរូបថត<br><strong>Payment Slip</strong></div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">Webhook រក្សាទុក<br>Payment = <strong>Pending</strong></div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">Admin <strong>Approve/Reject</strong><br>→ ជូនដំណឹងលើ Telegram</div>
+                    </div>
+
+                    <div class="lane amber-lane">
+                        <div class="lane-label">🛠️ រាយការណ៍<br>ជួសជុល</div>
+                        <div class="lane-box">អ្នកជួលវាយ <strong>/repair</strong><br>(អាចភ្ជាប់រូបភាព)</div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">បង្កើត Ticket<br><strong>Open → In Progress</strong></div>
+                        <div class="lane-arrow">→</div>
+                        <div class="lane-box">ប្តូរទៅ <strong>Resolved</strong><br>→ ជូនដំណឹងអ្នកជួល</div>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>Telegram Bot & Maintenance Ticket Workflow</span>
+                    <span>Slide 7 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 8: DATABASE SCHEMA -->
+            <section class="slide">
+                <span class="slide-badge">៧. មូលដ្ឋានទិន្នន័យ (MYSQL 3NF SCHEMA)</span>
+                <h2>រចនាសម្ព័ន្ធតារាងស្នូលទាំង ៩ (Normalized 3NF)</h2>
+                <div class="table-grid">
+                    <div class="db-pill"><code>users</code><div>Admin/Staff, RBAC role, phone, is_active</div></div>
+                    <div class="db-pill"><code>buildings</code><div>កូដអគារ, ជាន់, អត្រាទឹកភ្លើង flat/tiered</div></div>
+                    <div class="db-pill"><code>rooms</code><div>ជាន់, ប្រភេទ, តម្លៃជួល, status</div></div>
+                    <div class="db-pill"><code>tenants</code><div>ទូរស័ព្ទ, telegram_chat_id, link_token</div></div>
+                    <div class="db-pill"><code>contracts</code><div>ថ្ងៃចូល/ផុត, ប្រាក់កក់, សេវាបន្ថែម</div></div>
+                    <div class="db-pill"><code>meter_readings</code><div>លេខចាស់/ថ្មី ទឹកភ្លើង, auto usage</div></div>
+                    <div class="db-pill"><code>invoices</code><div>សរុប, pdf_path, sent_at, queue_ms</div></div>
+                    <div class="db-pill"><code>payments</code><div>ចំនួន, slip_image_path, verified_by</div></div>
+                    <div class="db-pill"><code>maintenance_tickets</code><div>ប្រភេទ, priority, status, រូបភាព</div></div>
+                </div>
+                <div class="card indigo" style="margin-top:20px; padding:16px 22px;">
+                    <p><strong>Data Integrity:</strong> Unique constraints លើ <code>(building_id, room_number)</code>, <code>(room_id, billing_month)</code>, <code>(contract_id, billing_month)</code>, និង <code>telegram_chat_id</code> ការពារទិន្នន័យស្ទួន ១០០%។</p>
+                </div>
+                <div class="slide-footer">
+                    <span>Database Schema (3NF)</span>
+                    <span>Slide 8 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 9: ROLES & FEATURES -->
+            <section class="slide">
+                <span class="slide-badge">៨. តួនាទី & មុខងារប្រព័ន្ធ (RBAC & MODULES)</span>
+                <h2>ការបែងចែកសិទ្ធិប្រើប្រាស់ ៣ តួនាទី</h2>
+                <div class="grid-3">
+                    <div class="card indigo">
+                        <h3>👑 Admin (ម្ចាស់អគារ)</h3>
+                        <ul class="clean" style="margin-top:10px;">
+                            <li>គ្រប់គ្រងអគារ បន្ទប់ អ្នកជួល កុងត្រា</li>
+                            <li>បង្កើត & ផ្ញើ PDF តាម Queue</li>
+                            <li>Approve / Reject បង្កាន់ដៃ Slip</li>
+                            <li>បន្ថែមបុគ្គលិក & Role (<code>Users</code>)</li>
+                            <li>របាយការណ៍ថ្ងៃ/ខែ & Export CSV</li>
+                        </ul>
+                    </div>
+                    <div class="card sky">
+                        <h3>🧑‍💼 Staff (បុគ្គលិក)</h3>
+                        <ul class="clean" style="margin-top:10px;">
+                            <li>កត់លេខកុងទ័រលើ Tablet</li>
+                            <li>ពិនិត្យ & ដោះស្រាយសំណើជួសជុល</li>
+                            <li>មើលរបាយការណ៍ថ្ងៃ & ខែ</li>
+                            <li>ប្ដូរពាក្យសម្ងាត់ខ្លួនឯង (<code>/profile</code>)</li>
+                            <li><strong>មិនអាច</strong>ចូល <code>/users</code> (403)</li>
+                        </ul>
+                    </div>
+                    <div class="card emerald">
+                        <h3>📱 Tenant (អ្នកជួល)</h3>
+                        <ul class="clean" style="margin-top:10px;">
+                            <li>ស្កេន QR <code>/start token</code></li>
+                            <li>ទទួល PDF វិក្កយបត្រ <code>/invoice</code></li>
+                            <li>មើលប្រវត្តិបង់ប្រាក់ <code>/history</code></li>
+                            <li>ផ្ញើរូបភាព Slip បង់ប្រាក់ KHQR</li>
+                            <li>រាយការណ៍ជួសជុល <code>/repair</code></li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>Role-Based Access Control</span>
+                    <span>Slide 9 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 10: TECHNICAL HIGHLIGHTS -->
+            <section class="slide">
+                <span class="slide-badge">៩. លក្ខណៈពិសេសបច្ចេកទេស (KEY HIGHLIGHTS)</span>
+                <h2>ចំណុចបច្ចេកទេសស្នូលនៃប្រព័ន្ធ</h2>
+                <div class="grid-2">
+                    <div class="card">
+                        <h3>⚡ Automated Billing Engine</h3>
+                        <p>គាំទ្រទាំង <strong>Flat Rate</strong> និង <strong>Tiered Rate</strong> (ឧ. 0–50 kWh = $0.15, 51–200 = $0.22, &gt;200 = $0.28) គណនាស្វ័យប្រវត្តិ និង Idempotent មិនចេញស្ទួន។</p>
+                    </div>
+                    <div class="card">
+                        <h3>📄 Khmer PDF (mPDF + KHQR)</h3>
+                        <p>ប្រើ <code>mpdf/mpdf</code> + <code>Noto Sans Khmer</code> (<code>useOTL=0xFF</code>) បង្ហាញស្រៈ និងជើងអក្សរខ្មែរបានត្រឹមត្រូវ ១០០% ភ្ជាប់រូបភាព KHQR។</p>
+                    </div>
+                    <div class="card">
+                        <h3>🚀 Async Queue & Timing Log</h3>
+                        <p>ប្រើ <code>GenerateAndSendInvoiceJob</code> ផលិត PDF និងផ្ញើ Telegram នៅផ្ទៃខាងក្រោយ ដោយកត់ត្រា <code>queue_dispatch_ms</code> វាយតម្លៃល្បឿន។</p>
+                    </div>
+                    <div class="card">
+                        <h3>🔒 Secure Webhook & RBAC</h3>
+                        <p>Webhook ការពារដោយ <code>Secret-Token Header</code>, Deep-Link Token, Hash Password & self-lockout guard សម្រាប់ Admin។</p>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>Technical Highlights</span>
+                    <span>Slide 10 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 11: TESTING RESULTS -->
+            <section class="slide">
+                <span class="slide-badge">១០. លទ្ធផលការធ្វើតេស្ត (VERIFICATION & EVALUATION)</span>
+                <h2>លទ្ធផល Automated Feature Tests (PHPUnit)</h2>
+                <div class="grid-4" style="margin-bottom: 18px;">
+                    <div class="card emerald" style="padding:16px 18px;"><div class="kpi-num" style="color:#059669;">13 / 13</div><p>Tests Passed (100%)</p></div>
+                    <div class="card indigo" style="padding:16px 18px;"><div class="kpi-num">54</div><p>Assertions Verified</p></div>
+                    <div class="card sky" style="padding:16px 18px;"><div class="kpi-num" style="color:#0284c7;">2.54s</div><p>Full Suite Runtime</p></div>
+                    <div class="card amber" style="padding:16px 18px;"><div class="kpi-num" style="color:#d97706;">131 KB</div><p>Khmer mPDF + KHQR</p></div>
+                </div>
+                <table class="data">
+                    <thead>
+                        <tr><th>Test Suite</th><th>អ្វីដែលបានផ្ទៀងផ្ទាត់</th><th>ស្ថានភាព</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td><code>SprintOneTest</code></td><td>Login redirect, RBAC & CRUD (Buildings, Rooms, Tenants, Contracts)</td><td><span class="tag-pass">PASS</span></td></tr>
+                        <tr><td><code>SprintTwoTest</code></td><td>Flat & Tiered billing (220 kWh = $46.10), bulk invoices, Queue PDF</td><td><span class="tag-pass">PASS</span></td></tr>
+                        <tr><td><code>SprintThreeTest</code></td><td>Webhook secret, <code>/start</code>, slip upload, <code>/repair</code>, Approve</td><td><span class="tag-pass">PASS</span></td></tr>
+                        <tr><td><code>UserProfileTest</code></td><td>Change password, Staff 403 <code>/users</code>, Admin create staff & guard</td><td><span class="tag-pass">PASS</span></td></tr>
+                        <tr><td><code>ReportTest</code></td><td>Daily & Monthly reports, UTF-8 BOM Excel CSV export</td><td><span class="tag-pass">PASS</span></td></tr>
+                    </tbody>
+                </table>
+                <div class="slide-footer">
+                    <span>Testing & Empirical Results</span>
+                    <span>Slide 11 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 12: OUTCOMES -->
+            <section class="slide">
+                <span class="slide-badge">១១. លទ្ធផល & ផលប្រយោជន៍ (EXPECTED OUTCOMES)</span>
+                <h2>ផលប៉ះពាល់វិជ្ជមានក្រោយដាក់ឱ្យប្រើប្រាស់</h2>
+                <div class="grid-3">
+                    <div class="card emerald">
+                        <div class="kpi-num" style="color:#059669;">&gt; 90%</div>
+                        <h3>កាត់បន្ថយពេលវេលា</h3>
+                        <p>កាត់បន្ថយពេលវេលាចេញ និងចែកវិក្កយបត្រប្រចាំខែពីរាប់ម៉ោង/ថ្ងៃ មកនៅត្រឹមតែប៉ុន្មានវិនាទីតាម Queue។</p>
+                    </div>
+                    <div class="card indigo">
+                        <div class="kpi-num">0%</div>
+                        <h3>កំហុសគណនា</h3>
+                        <p>បំបាត់កំហុសគណនាថ្លៃទឹកភ្លើងដោយដៃ ដោយសារប្រើក្បួនគណនាស្វ័យប្រវត្តិ (Flat & Tiered Rates)។</p>
+                    </div>
+                    <div class="card sky">
+                        <div class="kpi-num" style="color:#0284c7;">Zero App</div>
+                        <h3>ងាយស្រួលសម្រាប់អ្នកជួល</h3>
+                        <p>អ្នកជួលមិនចាំបាច់ដំឡើងកម្មវិធីបន្ថែមទេ ព្រោះអាចប្រើប្រាស់ Telegram ដែលមានស្រាប់លើទូរស័ព្ទ។</p>
+                    </div>
+                </div>
+                <div class="card" style="margin-top:22px;">
+                    <h3>📊 Decision Support</h3>
+                    <p style="margin-top:8px;">ម្ចាស់អគារទទួលបាន <strong>របាយការណ៍ប្រចាំថ្ងៃ</strong> (Check-in/out, ទំនេរ, Slip) និង <strong>របាយការណ៍ប្រចាំខែ</strong> (Collection Rate %, Export Excel CSV, និង Telegram Admin Summary) ភ្លាមៗ។</p>
+                </div>
+                <div class="slide-footer">
+                    <span>Outcomes & Business Value</span>
+                    <span>Slide 12 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 13: LIVE DEMO FLOW -->
+            <section class="slide">
+                <span class="slide-badge">១២. បង្ហាញផ្ទាល់ (LIVE DEMO — ៥ នាទី)</span>
+                <h2>លំដាប់បង្ហាញប្រព័ន្ធផ្ទាល់ (Live Demo Flow)</h2>
+                <div style="margin-top: 8px;">
+                    <div class="step-row">
+                        <div class="step-num">1</div>
+                        <div><strong>Login & Dashboard:</strong> បង្ហាញ KPIs, Occupancy Rate, កុងត្រាជិតផុតកំណត់ និង RBAC (<code>Users</code> / <code>Profile</code>)</div>
+                    </div>
+                    <div class="step-row">
+                        <div class="step-num">2</div>
+                        <div><strong>Tenants & Telegram QR:</strong> បង្ហាញ Deep-Link QR <code>/start token</code> សម្រាប់ភ្ជាប់គណនីអ្នកជួល</div>
+                    </div>
+                    <div class="step-row">
+                        <div class="step-num">3</div>
+                        <div><strong>Meters & Billing Engine:</strong> កត់កុងទ័រលើផ្ទាំង Tablet-friendly → ចុច <strong>គណនាវិក្កយបត្រ</strong></div>
+                    </div>
+                    <div class="step-row">
+                        <div class="step-num">4</div>
+                        <div><strong>Khmer mPDF & Queue:</strong> បើកវិក្កយបត្រ PDF ភាសាខ្មែរ + KHQR → ចុច <strong>ផ្ញើតាម Queue</strong> ទៅ Telegram</div>
+                    </div>
+                    <div class="step-row">
+                        <div class="step-num">5</div>
+                        <div><strong>Live Telegram Bot & Reports:</strong> ផ្ញើ Slip / <code>/repair</code> → Admin Approve → បង្ហាញ Daily & Monthly Report</div>
+                    </div>
+                </div>
+                <div class="slide-footer">
+                    <span>Live Demo Script</span>
+                    <span>Slide 13 / 14</span>
+                </div>
+            </section>
+
+            <!-- SLIDE 14: CONCLUSION & FUTURE WORK -->
+            <section class="slide hero">
+                <span class="slide-badge">១៣. សេចក្តីសន្និដ្ឋាន & អនាគត (CONCLUSION & FUTURE WORK)</span>
+                <h1 style="font-size:36px;">សូមអរគុណ! (Thank You & Q&A)</h1>
+                <div class="grid-2" style="width:100%; max-width:1040px; flex:none; margin:20px 0 30px; text-align:left;">
+                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:16px; padding:24px;">
+                        <h3 style="color:#a5b4fc; font-size:20px; margin-bottom:12px;">✅ សមិទ្ធផលសម្រេចបាន</h3>
+                        <p style="font-size:17px; line-height:1.8; color:#f1f5f9;">
+                            • ប្រព័ន្ធដំណើរការពេញលេញ ១០០% តាម Proposal<br>
+                            • MySQL 3NF (9 តារាង) + Laravel 12 + mPDF ខ្មែរ<br>
+                            • Live Telegram Bot Webhook + Queue Worker<br>
+                            • Automated Tests <strong>13 passed (54 assertions)</strong>
+                        </p>
+                    </div>
+                    <div style="background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:16px; padding:24px;">
+                        <h3 style="color:#6ee7b7; font-size:20px; margin-bottom:12px;">🚀 Future Work</h3>
+                        <p style="font-size:17px; line-height:1.8; color:#f1f5f9;">
+                            • Dynamic KHQR & Bakong OpenAPI auto-verify<br>
+                            • Automated Telegram Reminders & Broadcast<br>
+                            • Smart Meter OCR (AI អានលេខកុងទ័រពីរូបថត)<br>
+                            • Audit Log & Printable Khmer Contract PDF
+                        </p>
+                    </div>
+                </div>
+                <p class="subtitle" style="margin-bottom:0; font-size:19px;">សូមស្វាគមន៍សំណួរ និងមតិយោបល់ពីសាស្ត្រាចារ្យគណៈកម្មការ!</p>
+                <div class="slide-footer">
+                    <span>Smart Rental Property Management System</span>
+                    <span>Slide 14 / 14</span>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <footer class="controls">
+        <div class="hint">ចុច ← / → ឬ Space ដើម្បីប្តូរស្លាយ • F = Fullscreen • Ctrl+P = Save PDF</div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn" id="prevBtn" onclick="changeSlide(-1)">← មុន</button>
+            <span id="counter" style="min-width:68px; text-align:center; font-weight:700;">1 / 14</span>
+            <button class="btn" id="nextBtn" onclick="changeSlide(1)">បន្ទាប់ →</button>
+            <button class="btn" onclick="toggleFullscreen()">⛶ Fullscreen</button>
+        </div>
+    </footer>
+
+    <script>
+        const slides = Array.from(document.querySelectorAll('.slide'));
+        const scaler = document.getElementById('scaler');
+        const stage = document.getElementById('stage');
+        let current = 0;
+
+        function fitStage() {
+            const padX = 40;
+            const padY = 28;
+            const availW = Math.max(320, stage.clientWidth - padX);
+            const availH = Math.max(240, stage.clientHeight - padY);
+            const scale = Math.min(availW / 1280, availH / 720, 1.35);
+            scaler.style.transform = `scale(${scale})`;
+        }
+
+        function renderSlide() {
+            slides.forEach((s, i) => s.classList.toggle('active', i === current));
+            document.getElementById('counter').textContent = `${current + 1} / ${slides.length}`;
+            document.getElementById('prevBtn').disabled = current === 0;
+            document.getElementById('nextBtn').disabled = current === slides.length - 1;
+            document.getElementById('progressBar').style.width = `${((current + 1) / slides.length) * 100}%`;
+        }
+
+        function changeSlide(delta) {
+            const next = current + delta;
+            if (next >= 0 && next < slides.length) {
+                current = next;
+                renderSlide();
+            }
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); changeSlide(1); }
+            if (e.key === 'ArrowLeft') { e.preventDefault(); changeSlide(-1); }
+            if (e.key.toLowerCase() === 'f') { toggleFullscreen(); }
+        });
+
+        window.addEventListener('resize', fitStage);
+        document.addEventListener('fullscreenchange', fitStage);
+
+        fitStage();
+        renderSlide();
+    </script>
+</body>
+</html>

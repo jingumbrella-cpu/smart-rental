@@ -1,0 +1,79 @@
+<?php
+
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BuildingController;
+use App\Http\Controllers\ContractController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\InvoiceController;
+use App\Http\Controllers\MaintenanceTicketController;
+use App\Http\Controllers\MeterReadingController;
+use App\Http\Controllers\PaymentController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReportController;
+use App\Http\Controllers\RoomController;
+use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\TenantController;
+use App\Http\Controllers\UserController;
+use Illuminate\Support\Facades\Route;
+
+// Public Telegram Bot HTTPS Webhook endpoint (CSRF-exempt in bootstrap/app.php)
+Route::post('/telegram/webhook', [TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
+
+Route::get('/', fn () => redirect()->route('dashboard'));
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->name('login.store');
+});
+
+Route::middleware(['auth', 'role:admin,staff'])->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+
+    Route::resource('buildings', BuildingController::class)->except(['show']);
+    Route::resource('rooms', RoomController::class)->except(['show']);
+    Route::resource('tenants', TenantController::class);
+    Route::post('tenants/{tenant}/regenerate-token', [TenantController::class, 'regenerateToken'])
+        ->name('tenants.regenerate-token');
+
+    Route::resource('contracts', ContractController::class)->except(['destroy']);
+    Route::post('contracts/{contract}/terminate', [ContractController::class, 'terminate'])
+        ->name('contracts.terminate');
+
+    // Sprint 2: Meter Readings & Automated Billing
+    Route::get('meters', [MeterReadingController::class, 'index'])->name('meters.index');
+    Route::post('meters/bulk', [MeterReadingController::class, 'storeBulk'])->name('meters.store-bulk');
+
+    Route::get('invoices', [InvoiceController::class, 'index'])->name('invoices.index');
+    Route::post('invoices/generate', [InvoiceController::class, 'generateBulk'])->name('invoices.generate');
+    Route::post('invoices/dispatch-queue', [InvoiceController::class, 'dispatchQueue'])->name('invoices.dispatch-queue');
+    Route::get('invoices/{invoice}', [InvoiceController::class, 'show'])->name('invoices.show');
+    Route::get('invoices/{invoice}/pdf', [InvoiceController::class, 'downloadPdf'])->name('invoices.pdf');
+    Route::post('invoices/{invoice}/dispatch', [InvoiceController::class, 'dispatchSingle'])->name('invoices.dispatch-single');
+    Route::post('invoices/{invoice}/pay', [InvoiceController::class, 'markPaid'])->name('invoices.pay');
+
+    // Sprint 3: Payment Slip Verification & Maintenance Tickets
+    Route::get('payments', [PaymentController::class, 'index'])->name('payments.index');
+    Route::post('payments/{payment}/approve', [PaymentController::class, 'approve'])->name('payments.approve');
+    Route::post('payments/{payment}/reject', [PaymentController::class, 'reject'])->name('payments.reject');
+
+    Route::get('tickets', [MaintenanceTicketController::class, 'index'])->name('tickets.index');
+    Route::put('tickets/{ticket}', [MaintenanceTicketController::class, 'update'])->name('tickets.update');
+
+    // Operational Reports (Daily & Monthly — Admin & Staff)
+    Route::get('reports/daily', [ReportController::class, 'daily'])->name('reports.daily');
+    Route::post('reports/daily/telegram', [ReportController::class, 'sendDailyTelegram'])->name('reports.daily.telegram');
+    Route::get('reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
+    Route::get('reports/monthly/csv', [ReportController::class, 'exportMonthlyCsv'])->name('reports.monthly.csv');
+
+    // Profile & Self Change Password (Admin & Staff)
+    Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('profile', [ProfileController::class, 'updateProfile'])->name('profile.update');
+    Route::put('profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
+
+    // User & Role Management (Admin Only)
+    Route::middleware('role:admin')->group(function () {
+        Route::resource('users', UserController::class)->except(['show', 'destroy']);
+        Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    });
+});
