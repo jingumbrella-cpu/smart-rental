@@ -67,6 +67,11 @@ class Room extends Model
         return $this->hasMany(MaintenanceTicket::class);
     }
 
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(RoomBooking::class);
+    }
+
     public function getFullLabelAttribute(): string
     {
         return "{$this->building?->code}-{$this->room_number}";

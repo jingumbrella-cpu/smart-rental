@@ -19,6 +19,14 @@
                     <div class="flex justify-between"><dt class="text-slate-500">បន្ទាន់:</dt><dd>{{ $tenant->emergency_contact ?: '—' }}</dd></div>
                     <div class="flex justify-between"><dt class="text-slate-500">អាសយដ្ឋាន:</dt><dd>{{ $tenant->address ?: '—' }}</dd></div>
                 </dl>
+                @if ($tenant->id_card_image_path)
+                    <div class="mt-4 pt-3 border-t border-slate-100">
+                        <div class="text-xs font-medium text-slate-500 mb-1.5">រូបភាពអត្តសញ្ញាណប័ណ្ណ (National ID Card)</div>
+                        <a href="{{ asset('storage/' . $tenant->id_card_image_path) }}" target="_blank">
+                            <img src="{{ asset('storage/' . $tenant->id_card_image_path) }}" alt="National ID Card" class="w-full max-h-40 object-contain rounded-lg border border-slate-200 bg-slate-50 p-1">
+                        </a>
+                    </div>
+                @endif
             </div>
 
             <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">

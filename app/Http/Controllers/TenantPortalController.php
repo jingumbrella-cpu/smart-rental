@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Building;
 use App\Models\Invoice;
 use App\Models\MaintenanceTicket;
 use App\Models\Payment;
+use App\Models\Room;
+use App\Models\RoomBooking;
 use App\Models\Tenant;
 use App\Services\InvoicePdfService;
 use App\Services\TelegramBotService;
@@ -221,5 +224,133 @@ class TenantPortalController extends Controller
         $tenant->update(['password' => $validated['password']]);
 
         return back()->with('success', 'បានប្ដូរពាក្យសម្ងាត់ដោយជោគជ័យ!');
+    }
+
+    public function rooms(Request $request): View
+    {
+        $tenant = $this->tenant();
+        $query = Room::with('building')->where('status', 'available');
+
+        if ($request->filled('building_id')) {
+            $query->where('building_id', $request->integer('building_id'));
+        }
+        if ($request->filled('max_price')) {
+            $query->where('rent_price', '<=', (float) $request->input('max_price'));
+        }
+
+        $rooms = $query->orderBy('building_id')->orderBy('floor')->orderBy('room_number')->get();
+        $buildings = Building::orderBy('code')->get();
+        $selectedRoom = $request->filled('room_id')
+            ? $rooms->firstWhere('id', $request->integer('room_id')) ?? Room::with('building')->where('status', 'available')->find($request->integer('room_id'))
+            : null;
+        $pendingRoomIds = RoomBooking::where('tenant_id', $tenant->id)
+            ->where('status', 'pending')
+            ->pluck('room_id')
+            ->all();
+
+        return view('portal.rooms', compact('tenant', 'rooms', 'buildings', 'selectedRoom', 'pendingRoomIds'));
+    }
+
+    public function storeBooking(Request $request, TelegramBotService $bot): RedirectResponse
+    {
+        $tenant = $this->tenant();
+
+        if (! $tenant->id_card_image_path) {
+            return redirect()->route('portal.profile')
+                ->with('error', 'សូម Upload រូបភាពអត្តសញ្ញាណប័ណ្ណ (National ID Card) របស់អ្នកជាមុនសិនមុនពេលកក់បន្ទប់។');
+        }
+
+        $data = $request->validate([
+            'room_id' => ['required', 'exists:rooms,id'],
+            'move_in_date' => ['required', 'date', 'after_or_equal:today'],
+            'duration_months' => ['required', 'integer', 'min:1', 'max:36'],
+            'deposit_amount' => ['nullable', 'numeric', 'min:0'],
+            'slip' => ['nullable', 'image', 'max:5120'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $room = Room::with('building')->findOrFail($data['room_id']);
+        if ($room->status !== 'available') {
+            return back()->with('error', "សុំទោស! បន្ទប់ {$room->full_label} មិនទំនេរទៀតទេ។");
+        }
+
+        $duplicate = RoomBooking::where('tenant_id', $tenant->id)
+            ->where('room_id', $room->id)
+            ->where('status', 'pending')
+            ->exists();
+        if ($duplicate) {
+            return redirect()->route('portal.bookings')
+                ->with('error', "អ្នកបានដាក់សំណើកក់បន្ទប់ {$room->full_label} រួចហើយ (កំពុងរង់ចាំអនុម័ត)។");
+        }
+
+        $slipPath = $request->hasFile('slip') ? $request->file('slip')->store('slips', 'public') : null;
+        $bookingNo = sprintf('BKG-%s-%03d', now()->format('Ym'), RoomBooking::count() + 1);
+        while (RoomBooking::where('booking_no', $bookingNo)->exists()) {
+            $bookingNo .= rand(1, 9);
+        }
+
+        $deposit = isset($data['deposit_amount']) && $data['deposit_amount'] !== ''
+            ? (float) $data['deposit_amount']
+            : (float) $room->rent_price;
+
+        $booking = RoomBooking::create([
+            'booking_no' => $bookingNo,
+            'room_id' => $room->id,
+            'tenant_id' => $tenant->id,
+            'move_in_date' => $data['move_in_date'],
+            'duration_months' => $data['duration_months'],
+            'monthly_rent' => $room->rent_price,
+            'deposit_amount' => $deposit,
+            'slip_image_path' => $slipPath,
+            'status' => 'pending',
+            'notes' => $data['notes'] ?? null,
+        ]);
+
+        $bot->notifyAdmin("🛎️ <b>សំណើកក់បន្ទប់ថ្មី</b>\nលេខ: {$booking->booking_no}\nបន្ទប់: {$room->full_label}\nអ្នកជួល: {$tenant->full_name} ({$tenant->phone})\nថ្ងៃចូល: {$booking->move_in_date->format('d M Y')} ({$booking->duration_months} ខែ)\nប្រាក់កក់: \$" . number_format($deposit, 2));
+
+        return redirect()->route('portal.bookings')
+            ->with('success', "បានដាក់សំណើកក់បន្ទប់ {$room->full_label} ({$booking->booking_no}) រួចរាល់! សូមរង់ចាំម្ចាស់អគារពិនិត្យ និងអនុម័ត។");
+    }
+
+    public function bookings(): View
+    {
+        $tenant = $this->tenant();
+        $bookings = $tenant->bookings()
+            ->with(['room.building', 'contract'])
+            ->latest()
+            ->paginate(15);
+
+        return view('portal.bookings', compact('tenant', 'bookings'));
+    }
+
+    public function cancelBooking(RoomBooking $booking): RedirectResponse
+    {
+        $tenant = $this->tenant();
+        abort_unless($booking->tenant_id === $tenant->id, 403);
+
+        if ($booking->status !== 'pending') {
+            return back()->with('error', 'អាចបោះបង់បានតែសំណើដែលនៅ pending ប៉ុណ្ណោះ។');
+        }
+
+        $booking->update(['status' => 'cancelled']);
+
+        return back()->with('success', "បានបោះបង់សំណើកក់ {$booking->booking_no} រួចរាល់។");
+    }
+
+    public function uploadIdCard(Request $request): RedirectResponse
+    {
+        $tenant = $this->tenant();
+        $data = $request->validate([
+            'national_id' => ['required', 'string', 'max:50'],
+            'id_card_image' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:5120'],
+        ]);
+
+        $path = $request->file('id_card_image')->store('id_cards', 'public');
+        $tenant->update([
+            'national_id' => $data['national_id'],
+            'id_card_image_path' => $path,
+        ]);
+
+        return back()->with('success', 'បាន Upload រូបភាពអត្តសញ្ញាណប័ណ្ណដោយជោគជ័យ!');
     }
 }

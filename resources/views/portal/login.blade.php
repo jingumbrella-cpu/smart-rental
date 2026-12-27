@@ -56,9 +56,10 @@
             </button>
         </form>
 
-        <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-1 text-center">
+        <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-500 space-y-1.5 text-center">
+            <div>មិនទាន់មានគណនី? <a href="{{ route('portal.register') }}" class="text-indigo-600 font-semibold hover:underline">ចុះឈ្មោះអ្នកជួលថ្មី</a></div>
+            <div><a href="{{ route('public.browse') }}" class="text-emerald-600 font-medium hover:underline">🏠 មើលបន្ទប់ទំនេរ (Public)</a> • <a href="{{ route('login') }}" class="text-slate-600 hover:underline">Admin / Staff</a></div>
             <div>អ្នកជួលគំរូ៖ <code>012 333 101</code> / <code>012333101</code></div>
-            <div><a href="{{ route('login') }}" class="text-indigo-600 hover:underline">Admin / Staff Login →</a></div>
         </div>
     </div>
 </body>

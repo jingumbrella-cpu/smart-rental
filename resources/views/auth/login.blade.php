@@ -63,6 +63,10 @@
             <div class="font-medium text-slate-600">គណនីសាកល្បង (Default Seeded):</div>
             <div>Admin: <code>admin@smartrental.local</code> / <code>password</code></div>
             <div>Staff: <code>staff@smartrental.local</code> / <code>password</code></div>
+            <div class="pt-2 flex items-center justify-between text-[11px]">
+                <a href="{{ route('public.browse') }}" class="text-emerald-600 font-medium hover:underline">🏠 មើលបន្ទប់ទំនេរ (Public)</a>
+                <a href="{{ route('portal.login') }}" class="text-indigo-600 font-medium hover:underline">Tenant Portal →</a>
+            </div>
         </div>
     </div>
 </body>

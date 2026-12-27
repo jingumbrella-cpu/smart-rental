@@ -19,6 +19,7 @@ class Tenant extends Authenticatable
         'email',
         'password',
         'national_id',
+        'id_card_image_path',
         'emergency_contact',
         'address',
         'telegram_chat_id',
@@ -98,6 +99,11 @@ class Tenant extends Authenticatable
     public function maintenanceTickets(): HasMany
     {
         return $this->hasMany(MaintenanceTicket::class);
+    }
+
+    public function bookings(): HasMany
+    {
+        return $this->hasMany(RoomBooking::class);
     }
 
     public function isTelegramLinked(): bool

@@ -15,6 +15,27 @@
     </div>
 
     <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-bold text-slate-800">អត្តសញ្ញាណប័ណ្ណ (National ID Card)</h2>
+            <a href="{{ route('portal.contracts') }}" class="text-[11px] text-indigo-600 font-medium">កុងត្រា →</a>
+        </div>
+        @if ($tenant->id_card_image_path)
+            <a href="{{ asset('storage/' . $tenant->id_card_image_path) }}" target="_blank">
+                <img src="{{ asset('storage/' . $tenant->id_card_image_path) }}" alt="National ID Card" class="w-full max-h-48 object-contain rounded-xl border border-slate-200 bg-slate-50 p-1">
+            </a>
+            <div class="text-[11px] text-emerald-600 mt-1.5 font-medium">✓ បានផ្ទៀងផ្ទាត់រូបភាព ID Card ({{ $tenant->national_id }})</div>
+        @else
+            <form action="{{ route('portal.profile.id-card') }}" method="POST" enctype="multipart/form-data" class="space-y-2.5">
+                @csrf
+                <p class="text-[11px] text-amber-700">សូម Upload រូបភាពអត្តសញ្ញាណប័ណ្ណ ដើម្បីអាចកក់បន្ទប់បាន។</p>
+                <input type="text" name="national_id" value="{{ old('national_id', $tenant->national_id) }}" placeholder="លេខអត្តសញ្ញាណប័ណ្ណ *" required class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs">
+                <input type="file" name="id_card_image" accept="image/*" required class="w-full text-xs text-slate-600">
+                <button type="submit" class="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Upload ID Card</button>
+            </form>
+        @endif
+    </div>
+
+    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
         <h2 class="text-sm font-bold text-slate-800 mb-2">Telegram Notification</h2>
         @if ($tenant->isTelegramLinked())
             <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
