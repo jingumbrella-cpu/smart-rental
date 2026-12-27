@@ -1,0 +1,17 @@
+{
+  "name": "Smart Rental — Tenant Portal",
+  "short_name": "Rental Portal",
+  "description": "Smart Rental Property Management — Tenant Web App for Invoices, KHQR Payments, and Repairs",
+  "start_url": "/portal",
+  "scope": "/portal",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {
+      "src": "/images/khqr-placeholder.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}

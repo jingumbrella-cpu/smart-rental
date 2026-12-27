@@ -3,12 +3,13 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-class Tenant extends Model
+class Tenant extends Authenticatable
 {
     use HasFactory;
 
@@ -16,6 +17,7 @@ class Tenant extends Model
         'full_name',
         'phone',
         'email',
+        'password',
         'national_id',
         'emergency_contact',
         'address',
@@ -23,12 +25,20 @@ class Tenant extends Model
         'telegram_username',
         'link_token',
         'telegram_linked_at',
+        'last_login_at',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
     ];
 
     protected function casts(): array
     {
         return [
             'telegram_linked_at' => 'datetime',
+            'last_login_at' => 'datetime',
+            'password' => 'hashed',
         ];
     }
 
@@ -38,7 +48,15 @@ class Tenant extends Model
             if (empty($tenant->link_token)) {
                 $tenant->link_token = Str::random(32);
             }
+            if (empty($tenant->password) && ! empty($tenant->phone)) {
+                $tenant->password = Hash::make(self::normalizePhone($tenant->phone));
+            }
         });
+    }
+
+    public static function normalizePhone(string $phone): string
+    {
+        return preg_replace('/[^0-9+]/', '', $phone) ?? $phone;
     }
 
     public function contracts(): HasMany
@@ -103,5 +121,14 @@ class Tenant extends Model
         }
 
         return "https://t.me/{$botUsername}?start={$this->link_token}";
+    }
+
+    public function getPortalAutoLoginUrlAttribute(): ?string
+    {
+        if (! $this->link_token) {
+            return null;
+        }
+
+        return route('portal.auto-login', ['token' => $this->link_token]);
     }
 }

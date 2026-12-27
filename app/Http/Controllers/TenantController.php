@@ -95,6 +95,16 @@ class TenantController extends Controller
         return back()->with('success', 'បានបង្កើត Telegram Deep-Link Token ថ្មីរួចរាល់។');
     }
 
+    public function resetPortalPassword(Request $request, Tenant $tenant): RedirectResponse
+    {
+        $defaultPass = Tenant::normalizePhone($tenant->phone);
+        $newPassword = $request->input('new_password') ?: $defaultPass;
+
+        $tenant->update(['password' => $newPassword]);
+
+        return back()->with('success', "បាន Reset Portal Password សម្រាប់ {$tenant->full_name} ទៅជា: {$newPassword}");
+    }
+
     public function destroy(Tenant $tenant): RedirectResponse
     {
         if ($tenant->contracts()->exists()) {

@@ -75,7 +75,8 @@ class TelegramWebhookController extends Controller
 
                 $tenant->load('activeContracts.room.building');
                 $roomLabel = $tenant->active_room_labels;
-                $bot->sendMessage($chatId, "✅ ភ្ជាប់គណនីជោគជ័យ!\n\nឈ្មោះ: <b>{$tenant->full_name}</b>\nបន្ទប់: <b>{$roomLabel}</b>\n\nពាក្យបញ្ជា:\n• /invoice - មើលវិក្កយបត្រទាំងអស់ (ឬ /invoice A-101)\n• /history - ប្រវត្តិវិក្កយបត្រ\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល (ឬ /repair A-101 <i>បញ្ហា</i>)\n• ផ្ញើរូបភាព Slip (ដាក់លេខបន្ទប់ ឬលេខវិក្កយបត្រក្នុង caption បើមានច្រើនបន្ទប់)");
+                $portalUrl = $tenant->portal_auto_login_url;
+                $bot->sendMessage($chatId, "✅ ភ្ជាប់គណនីជោគជ័យ!\n\nឈ្មោះ: <b>{$tenant->full_name}</b>\nបន្ទប់: <b>{$roomLabel}</b>\n\nពាក្យបញ្ជា:\n• /invoice - មើលវិក្កយបត្រទាំងអស់ (ឬ /invoice A-101)\n• /history - ប្រវត្តិវិក្កយបត្រ\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល (ឬ /repair A-101 <i>បញ្ហា</i>)\n• ផ្ញើរូបភាព Slip (ដាក់លេខបន្ទប់ ឬលេខវិក្កយបត្រក្នុង caption បើមានច្រើនបន្ទប់)\n\n🌐 <b>Tenant Web App:</b> <a href=\"{$portalUrl}\">ចុចបើកនៅទីនេះ</a>");
 
                 return response()->json(['ok' => true]);
             }
@@ -267,7 +268,8 @@ class TelegramWebhookController extends Controller
             }
 
             // Default help menu
-            $bot->sendMessage($chatId, "សួស្តី <b>{$tenant->full_name}</b> (បន្ទប់: <b>{$tenant->active_room_labels}</b>)!\nពាក្យបញ្ជាដែលអាចប្រើបាន:\n• /invoice - មើលវិក្កយបត្រគ្រប់បន្ទប់ (ឬ /invoice A-101)\n• /history - ប្រវត្តិបង់ប្រាក់\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល\n• ផ្ញើរូបភាព Slip ដើម្បីផ្ញើភស្តុតាងបង់ប្រាក់");
+            $portalUrl = $tenant->portal_auto_login_url;
+            $bot->sendMessage($chatId, "សួស្តី <b>{$tenant->full_name}</b> (បន្ទប់: <b>{$tenant->active_room_labels}</b>)!\nពាក្យបញ្ជាដែលអាចប្រើបាន:\n• /invoice - មើលវិក្កយបត្រគ្រប់បន្ទប់ (ឬ /invoice A-101)\n• /history - ប្រវត្តិបង់ប្រាក់\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល\n• ផ្ញើរូបភាព Slip ដើម្បីផ្ញើភស្តុតាងបង់ប្រាក់\n\n🌐 <b>Tenant Web App:</b> <a href=\"{$portalUrl}\">ចុចបើកនៅទីនេះ</a>");
         } catch (\Throwable $e) {
             Log::error('Telegram webhook exception', [
                 'error' => $e->getMessage(),

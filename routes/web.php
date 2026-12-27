@@ -12,7 +12,9 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoomController;
 use App\Http\Controllers\TelegramWebhookController;
+use App\Http\Controllers\TenantAuthController;
 use App\Http\Controllers\TenantController;
+use App\Http\Controllers\TenantPortalController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,6 +37,8 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function () {
     Route::resource('tenants', TenantController::class);
     Route::post('tenants/{tenant}/regenerate-token', [TenantController::class, 'regenerateToken'])
         ->name('tenants.regenerate-token');
+    Route::post('tenants/{tenant}/reset-portal-password', [TenantController::class, 'resetPortalPassword'])
+        ->name('tenants.reset-portal-password');
 
     Route::resource('contracts', ContractController::class)->except(['destroy']);
     Route::post('contracts/{contract}/terminate', [ContractController::class, 'terminate'])
@@ -81,5 +85,28 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function () {
     Route::middleware('role:admin')->group(function () {
         Route::resource('users', UserController::class)->except(['show', 'destroy']);
         Route::post('users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
+    });
+});
+
+// =========================================================================
+// Version 2: Mobile-First Tenant Web App (/portal) — Isolated `tenant` guard
+// =========================================================================
+Route::prefix('portal')->name('portal.')->group(function () {
+    Route::get('login', [TenantAuthController::class, 'showLogin'])->name('login');
+    Route::post('login', [TenantAuthController::class, 'login'])->name('login.store');
+    Route::get('auto-login/{token}', [TenantAuthController::class, 'autoLogin'])->name('auto-login');
+
+    Route::middleware('auth:tenant')->group(function () {
+        Route::post('logout', [TenantAuthController::class, 'logout'])->name('logout');
+        Route::get('/', [TenantPortalController::class, 'home'])->name('home');
+        Route::get('invoices', [TenantPortalController::class, 'invoices'])->name('invoices');
+        Route::get('invoices/{invoice}', [TenantPortalController::class, 'showInvoice'])->name('invoices.show');
+        Route::get('invoices/{invoice}/pdf', [TenantPortalController::class, 'downloadInvoicePdf'])->name('invoices.pdf');
+        Route::post('invoices/{invoice}/slip', [TenantPortalController::class, 'uploadSlip'])->name('invoices.slip');
+        Route::get('contracts', [TenantPortalController::class, 'contracts'])->name('contracts');
+        Route::get('tickets', [TenantPortalController::class, 'tickets'])->name('tickets');
+        Route::post('tickets', [TenantPortalController::class, 'storeTicket'])->name('tickets.store');
+        Route::get('profile', [TenantPortalController::class, 'profile'])->name('profile');
+        Route::put('profile/password', [TenantPortalController::class, 'updatePassword'])->name('profile.password');
     });
 });

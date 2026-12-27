@@ -1,0 +1,225 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Invoice;
+use App\Models\MaintenanceTicket;
+use App\Models\Payment;
+use App\Models\Tenant;
+use App\Services\InvoicePdfService;
+use App\Services\TelegramBotService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+use Illuminate\View\View;
+
+class TenantPortalController extends Controller
+{
+    protected function tenant(): Tenant
+    {
+        /** @var Tenant $tenant */
+        $tenant = Auth::guard('tenant')->user();
+        return $tenant;
+    }
+
+    public function home(): View
+    {
+        $tenant = $this->tenant()->load(['activeContracts.room.building']);
+
+        $allInvoices = Invoice::with('room.building')
+            ->where('tenant_id', $tenant->id)
+            ->orderByDesc('billing_month')
+            ->orderByDesc('id')
+            ->get();
+
+        $unpaidInvoices = $allInvoices->whereIn('status', ['unpaid', 'partial', 'overdue'])->values();
+        $totalDue = round((float) $unpaidInvoices->sum(fn (Invoice $i) => $i->balance_due), 2);
+        $pendingSlips = Payment::where('tenant_id', $tenant->id)->where('status', 'pending')->count();
+        $openTickets = MaintenanceTicket::where('tenant_id', $tenant->id)->whereIn('status', ['open', 'in_progress'])->count();
+        $recentInvoices = $allInvoices->take(5);
+
+        return view('portal.home', compact('tenant', 'totalDue', 'unpaidInvoices', 'pendingSlips', 'openTickets', 'recentInvoices'));
+    }
+
+    public function invoices(Request $request): View
+    {
+        $tenant = $this->tenant();
+        $filter = $request->string('status')->toString();
+
+        $query = Invoice::with(['room.building'])
+            ->where('tenant_id', $tenant->id)
+            ->orderByDesc('billing_month')
+            ->orderByDesc('id');
+
+        if ($filter === 'unpaid') {
+            $query->whereIn('status', ['unpaid', 'partial', 'overdue']);
+        } elseif ($filter === 'paid') {
+            $query->where('status', 'paid');
+        }
+
+        $invoices = $query->paginate(15)->withQueryString();
+
+        return view('portal.invoices', compact('tenant', 'invoices', 'filter'));
+    }
+
+    public function showInvoice(Invoice $invoice): View
+    {
+        $tenant = $this->tenant();
+        abort_unless($invoice->tenant_id === $tenant->id, 403);
+
+        $invoice->load(['room.building', 'contract', 'meterReading', 'payments' => fn ($q) => $q->latest()]);
+
+        return view('portal.invoice-show', compact('tenant', 'invoice'));
+    }
+
+    public function downloadInvoicePdf(Invoice $invoice, InvoicePdfService $pdfService): Response
+    {
+        $tenant = $this->tenant();
+        abort_unless($invoice->tenant_id === $tenant->id, 403);
+
+        $invoice->load(['room.building', 'tenant', 'contract', 'meterReading']);
+
+        if (! $invoice->pdf_path || ! Storage::disk('public')->exists($invoice->pdf_path)) {
+            $relativePath = $pdfService->generateAndStore($invoice);
+            $invoice->update(['pdf_path' => $relativePath]);
+        }
+
+        return response(Storage::disk('public')->get($invoice->pdf_path), 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=\"{$invoice->invoice_no}.pdf\"",
+        ]);
+    }
+
+    public function uploadSlip(Request $request, Invoice $invoice, TelegramBotService $bot): RedirectResponse
+    {
+        $tenant = $this->tenant();
+        abort_unless($invoice->tenant_id === $tenant->id, 403);
+
+        if ($invoice->balance_due <= 0) {
+            return back()->with('error', 'វិក្កយបត្រនេះត្រូវបានទូទាត់គ្រប់ចំនួនរួចហើយ។');
+        }
+
+        $data = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:' . $invoice->balance_due],
+            'payment_method' => ['required', Rule::in(['khqr', 'bank_transfer'])],
+            'slip' => ['required', 'image', 'max:5120'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $path = $request->file('slip')->store('slips', 'public');
+
+        $payment = Payment::create([
+            'invoice_id' => $invoice->id,
+            'tenant_id' => $tenant->id,
+            'amount' => $data['amount'],
+            'payment_method' => $data['payment_method'],
+            'slip_image_path' => $path,
+            'payment_date' => now(),
+            'status' => 'pending',
+            'notes' => $data['notes'] ?: 'Uploaded via Tenant Web Portal',
+        ]);
+
+        $invoice->load('room.building');
+        $roomLabel = $invoice->room?->full_label ?? '-';
+        $bot->notifyAdmin("🔔 <b>Slip ថ្មីពី Tenant Web App</b>\nបន្ទប់: {$roomLabel}\nអ្នកជួល: {$tenant->full_name}\nវិក្កយបត្រ: {$invoice->invoice_no}\nទឹកប្រាក់: \$" . number_format((float) $payment->amount, 2));
+
+        return back()->with('success', "បានផ្ញើបង្កាន់ដៃ (Slip) សម្រាប់ {$invoice->invoice_no} រួចរាល់! សូមរង់ចាំម្ចាស់អគារពិនិត្យ និងអនុម័ត។");
+    }
+
+    public function contracts(): View
+    {
+        $tenant = $this->tenant();
+        $contracts = $tenant->contracts()
+            ->with('room.building')
+            ->orderByDesc('status')
+            ->orderByDesc('start_date')
+            ->get();
+
+        return view('portal.contracts', compact('tenant', 'contracts'));
+    }
+
+    public function tickets(): View
+    {
+        $tenant = $this->tenant()->load('activeContracts.room.building');
+        $tickets = $tenant->maintenanceTickets()
+            ->with('room.building')
+            ->latest()
+            ->paginate(15);
+
+        return view('portal.tickets', compact('tenant', 'tickets'));
+    }
+
+    public function storeTicket(Request $request, TelegramBotService $bot): RedirectResponse
+    {
+        $tenant = $this->tenant()->load('activeContracts.room.building');
+        $allowedRoomIds = $tenant->activeContracts->pluck('room_id')->all();
+
+        $data = $request->validate([
+            'room_id' => ['required', Rule::in($allowedRoomIds)],
+            'category' => ['required', Rule::in(['electrical', 'plumbing', 'ac', 'furniture', 'other'])],
+            'priority' => ['required', Rule::in(['low', 'medium', 'high'])],
+            'title' => ['required', 'string', 'max:120'],
+            'description' => ['required', 'string', 'max:1000'],
+            'image' => ['nullable', 'image', 'max:5120'],
+        ]);
+
+        $imagePath = $request->hasFile('image')
+            ? $request->file('image')->store('tickets', 'public')
+            : null;
+
+        $ticketNo = sprintf('MNT-%s-%03d', now()->format('Ym'), MaintenanceTicket::count() + 1);
+        while (MaintenanceTicket::where('ticket_no', $ticketNo)->exists()) {
+            $ticketNo .= rand(1, 9);
+        }
+
+        $ticket = MaintenanceTicket::create([
+            'ticket_no' => $ticketNo,
+            'room_id' => $data['room_id'],
+            'tenant_id' => $tenant->id,
+            'category' => $data['category'],
+            'title' => $data['title'],
+            'description' => $data['description'],
+            'image_path' => $imagePath,
+            'priority' => $data['priority'],
+            'status' => 'open',
+        ]);
+
+        $ticket->load('room.building');
+        $bot->notifyAdmin("🛠️ <b>សំណើជួសជុលថ្មី (Web App)</b>\nលេខ: {$ticket->ticket_no}\nបន្ទប់: {$ticket->room?->full_label}\nបញ្ហា: {$ticket->title}");
+
+        return redirect()->route('portal.tickets')
+            ->with('success', "បានផ្ញើសំណើជួសជុលលេខ {$ticket->ticket_no} រួចរាល់!");
+    }
+
+    public function profile(): View
+    {
+        $tenant = $this->tenant()->load('activeContracts.room.building');
+
+        return view('portal.profile', compact('tenant'));
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $tenant = $this->tenant();
+
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'confirmed', Password::min(6)],
+        ], [
+            'password.confirmed' => 'ពាក្យសម្ងាត់ថ្មី និងការបញ្ជាក់មិនត្រូវគ្នាទេ។',
+        ]);
+
+        if (! $tenant->password || ! Hash::check($validated['current_password'], $tenant->password)) {
+            return back()->withErrors(['current_password' => 'ពាក្យសម្ងាត់បច្ចុប្បន្នមិនត្រឹមត្រូវទេ។']);
+        }
+
+        $tenant->update(['password' => $validated['password']]);
+
+        return back()->with('success', 'បានប្ដូរពាក្យសម្ងាត់ដោយជោគជ័យ!');
+    }
+}

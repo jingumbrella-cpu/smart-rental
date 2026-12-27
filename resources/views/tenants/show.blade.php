@@ -51,6 +51,33 @@
                     </button>
                 </form>
             </div>
+
+            <div class="bg-white rounded-xl border border-indigo-200 p-5 shadow-sm">
+                <h2 class="font-semibold text-sm text-indigo-800 mb-2">Tenant Web App Portal (V2)</h2>
+                <p class="text-xs text-slate-500 mb-3">សម្រាប់អ្នកជួលចូលមើលវិក្កយបត្រ បង់ KHQR និងរាយការណ៍ជួសជុលដោយមិនបាច់ប្រើ Telegram៖</p>
+                <div class="space-y-2 text-xs">
+                    <div>
+                        <div class="text-slate-500">Login Phone:</div>
+                        <code class="font-semibold text-slate-800">{{ $tenant->phone }}</code>
+                    </div>
+                    <div>
+                        <div class="text-slate-500">Portal URL:</div>
+                        <a href="{{ route('portal.login') }}" target="_blank" class="text-indigo-600 break-all hover:underline">{{ route('portal.login') }}</a>
+                    </div>
+                    @if ($tenant->portal_auto_login_url)
+                        <div>
+                            <div class="text-slate-500">One-Tap Magic Login Link:</div>
+                            <a href="{{ $tenant->portal_auto_login_url }}" target="_blank" class="text-emerald-600 break-all hover:underline">{{ $tenant->portal_auto_login_url }}</a>
+                        </div>
+                    @endif
+                </div>
+                <form action="{{ route('tenants.reset-portal-password', $tenant) }}" method="POST" class="mt-3" onsubmit="return confirm('Reset Portal Password ទៅជាលេខទូរស័ព្ទ (ដកដកឃ្លា)?')">
+                    @csrf
+                    <button type="submit" class="w-full py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium border border-indigo-200">
+                        Reset Portal Password (= លេខទូរស័ព្ទ)
+                    </button>
+                </form>
+            </div>
         </div>
 
         <!-- Contracts & Invoices -->
