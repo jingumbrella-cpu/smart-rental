@@ -60,11 +60,17 @@ Route::middleware(['auth', 'role:admin,staff'])->group(function () {
     Route::get('tickets', [MaintenanceTicketController::class, 'index'])->name('tickets.index');
     Route::put('tickets/{ticket}', [MaintenanceTicketController::class, 'update'])->name('tickets.update');
 
-    // Operational Reports (Daily & Monthly — Admin & Staff)
+    // Operational Reports (Daily, Monthly & Yearly — PDF & Excel CSV)
     Route::get('reports/daily', [ReportController::class, 'daily'])->name('reports.daily');
+    Route::get('reports/daily/pdf', [ReportController::class, 'exportDailyPdf'])->name('reports.daily.pdf');
+    Route::get('reports/daily/csv', [ReportController::class, 'exportDailyCsv'])->name('reports.daily.csv');
     Route::post('reports/daily/telegram', [ReportController::class, 'sendDailyTelegram'])->name('reports.daily.telegram');
     Route::get('reports/monthly', [ReportController::class, 'monthly'])->name('reports.monthly');
+    Route::get('reports/monthly/pdf', [ReportController::class, 'exportMonthlyPdf'])->name('reports.monthly.pdf');
     Route::get('reports/monthly/csv', [ReportController::class, 'exportMonthlyCsv'])->name('reports.monthly.csv');
+    Route::get('reports/yearly', [ReportController::class, 'yearly'])->name('reports.yearly');
+    Route::get('reports/yearly/pdf', [ReportController::class, 'exportYearlyPdf'])->name('reports.yearly.pdf');
+    Route::get('reports/yearly/csv', [ReportController::class, 'exportYearlyCsv'])->name('reports.yearly.csv');
 
     // Profile & Self Change Password (Admin & Staff)
     Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');

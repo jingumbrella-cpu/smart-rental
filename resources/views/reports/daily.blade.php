@@ -17,19 +17,27 @@
         </form>
 
         <div class="flex flex-wrap gap-2">
+            <a href="{{ route('reports.daily.pdf', ['date' => $date, 'building_id' => $buildingId]) }}"
+               class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium shadow-sm">
+                📄 Export PDF
+            </a>
+            <a href="{{ route('reports.daily.csv', ['date' => $date, 'building_id' => $buildingId]) }}"
+               class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-sm">
+                📥 Excel (CSV)
+            </a>
             <form action="{{ route('reports.daily.telegram') }}" method="POST">
                 @csrf
                 <input type="hidden" name="date" value="{{ $date }}">
                 <input type="hidden" name="building_id" value="{{ $buildingId }}">
                 <button type="submit" class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium shadow-sm">
-                    ✈️ ផ្ញើទៅ Telegram Admin
+                    ✈️ Telegram
                 </button>
             </form>
-            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium">
-                🖨️ បោះពុម្ព
-            </button>
-            <a href="{{ route('reports.monthly') }}" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">
-                មើលរបាយការណ៍ខែ →
+            <a href="{{ route('reports.monthly') }}" class="px-3.5 py-2 rounded-lg border border-indigo-200 text-indigo-600 hover:bg-indigo-50 text-sm font-medium">
+                របាយការណ៍ខែ
+            </a>
+            <a href="{{ route('reports.yearly') }}" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">
+                ឆ្នាំ →
             </a>
         </div>
     </div>

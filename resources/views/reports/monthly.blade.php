@@ -17,15 +17,19 @@
         </form>
 
         <div class="flex flex-wrap gap-2">
+            <a href="{{ route('reports.monthly.pdf', ['month' => $billingMonth, 'building_id' => $buildingId]) }}"
+               class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium shadow-sm">
+                📄 Export PDF
+            </a>
             <a href="{{ route('reports.monthly.csv', ['month' => $billingMonth, 'building_id' => $buildingId]) }}"
                class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium shadow-sm">
-                📥 Export Excel (CSV)
+                📥 Excel (CSV)
             </a>
-            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium">
-                🖨️ បោះពុម្ព
-            </button>
             <a href="{{ route('reports.daily') }}" class="px-3.5 py-2 rounded-lg border border-indigo-200 text-indigo-600 hover:bg-indigo-50 text-sm font-medium">
-                ← របាយការណ៍ថ្ងៃ
+                ← ថ្ងៃ
+            </a>
+            <a href="{{ route('reports.yearly') }}" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium">
+                របាយការណ៍ឆ្នាំ →
             </a>
         </div>
     </div>
