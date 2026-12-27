@@ -38,12 +38,13 @@ class TelegramWebhookController extends Controller
             $photos = $message['photo'] ?? null;
 
             // Normalize command (handles "/invoice@botname" and case differences)
-            $firstWord = preg_split('/\s+/', $text)[0] ?? '';
+            $parts = preg_split('/\s+/', $text) ?: [];
+            $firstWord = $parts[0] ?? '';
             $command = strtolower(explode('@', $firstWord)[0]);
+            $argText = trim(substr($text, strlen($firstWord)));
 
             // 1. Deep-link account linking: /start <token>
             if ($command === '/start') {
-                $parts = preg_split('/\s+/', $text);
                 $token = $parts[1] ?? null;
 
                 if (! $token) {
@@ -72,14 +73,15 @@ class TelegramWebhookController extends Controller
                     'telegram_linked_at' => now(),
                 ]);
 
-                $roomLabel = $tenant->activeContract?->room?->full_label ?? '—';
-                $bot->sendMessage($chatId, "✅ ភ្ជាប់គណនីជោគជ័យ!\n\nឈ្មោះ: <b>{$tenant->full_name}</b>\nបន្ទប់: <b>{$roomLabel}</b>\n\nពាក្យបញ្ជា:\n• /invoice - មើលវិក្កយបត្រថ្មី\n• /history - ប្រវត្តិវិក្កយបត្រ\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល\n• ផ្ញើរូបភាព Slip ដើម្បីបង់ប្រាក់");
+                $tenant->load('activeContracts.room.building');
+                $roomLabel = $tenant->active_room_labels;
+                $bot->sendMessage($chatId, "✅ ភ្ជាប់គណនីជោគជ័យ!\n\nឈ្មោះ: <b>{$tenant->full_name}</b>\nបន្ទប់: <b>{$roomLabel}</b>\n\nពាក្យបញ្ជា:\n• /invoice - មើលវិក្កយបត្រទាំងអស់ (ឬ /invoice A-101)\n• /history - ប្រវត្តិវិក្កយបត្រ\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល (ឬ /repair A-101 <i>បញ្ហា</i>)\n• ផ្ញើរូបភាព Slip (ដាក់លេខបន្ទប់ ឬលេខវិក្កយបត្រក្នុង caption បើមានច្រើនបន្ទប់)");
 
                 return response()->json(['ok' => true]);
             }
 
             // All other commands require a linked tenant
-            $tenant = Tenant::with(['activeContract.room.building'])->where('telegram_chat_id', $chatId)->first();
+            $tenant = Tenant::with(['activeContracts.room.building'])->where('telegram_chat_id', $chatId)->first();
             if (! $tenant) {
                 $bot->sendMessage($chatId, "គណនី Telegram នេះមិនទាន់បានភ្ជាប់ទៅបន្ទប់ទេ។ សូមប្រើលីង Deep-Link ពីម្ចាស់អគារ។");
                 return response()->json(['ok' => true]);
@@ -97,17 +99,20 @@ class TelegramWebhookController extends Controller
                     return response()->json(['ok' => true]);
                 }
 
-                // Treat as payment slip
-                $invoice = Invoice::where('tenant_id', $tenant->id)
+                // Match payment slip to the exact unpaid invoice (supports invoice_no or room label in caption!)
+                $unpaidInvoices = Invoice::with('room.building')
+                    ->where('tenant_id', $tenant->id)
                     ->whereIn('status', ['unpaid', 'partial', 'overdue'])
                     ->orderBy('due_date')
-                    ->first();
+                    ->orderByDesc('billing_month')
+                    ->get();
 
-                if (! $invoice) {
+                if ($unpaidInvoices->isEmpty()) {
                     $bot->sendMessage($chatId, "បច្ចុប្បន្នអ្នកមិនមានវិក្កយបត្រមិនទាន់បង់ទេ។ អរគុណ!");
                     return response()->json(['ok' => true]);
                 }
 
+                $invoice = $this->matchInvoiceFromText($unpaidInvoices, $caption) ?? $unpaidInvoices->first();
                 $slipPath = $fileId ? $bot->downloadPhoto($fileId, 'slips') : null;
 
                 $payment = Payment::create([
@@ -121,88 +126,148 @@ class TelegramWebhookController extends Controller
                     'notes' => $caption ?: 'Uploaded via Telegram Bot',
                 ]);
 
-                $bot->sendMessage($chatId, "📩 យើងបានទទួលរូបភាពបង្កាន់ដៃ (Slip) សម្រាប់វិក្កយបត្រ <b>{$invoice->invoice_no}</b> (\$" . number_format((float) $payment->amount, 2) . ") រួចរាល់!\nសូមរង់ចាំម្ចាស់អគារពិនិត្យ និងអនុម័ត។");
-
                 $roomLabel = $invoice->room?->full_label ?? '-';
+                $remaining = $unpaidInvoices->where('id', '!=', $invoice->id);
+                $extraNote = '';
+                if ($remaining->isNotEmpty()) {
+                    $remList = $remaining->map(fn ($r) => "{$r->room?->full_label} ({$r->invoice_no}: \$" . number_format((float) $r->balance_due, 2) . ")")->implode(', ');
+                    $extraNote = "\n\n📌 បន្ទប់ផ្សេងទៀតដែលមិនទាន់បង់៖ {$remList}";
+                }
+
+                $bot->sendMessage($chatId, "📩 យើងបានទទួលរូបភាពបង្កាន់ដៃ (Slip) សម្រាប់វិក្កយបត្រ <b>{$invoice->invoice_no}</b> (បន្ទប់ <b>{$roomLabel}</b> • \$" . number_format((float) $payment->amount, 2) . ") រួចរាល់!\nសូមរង់ចាំម្ចាស់អគារពិនិត្យ និងអនុម័ត។{$extraNote}");
+
                 $bot->notifyAdmin("🔔 <b>Slip ថ្មីរង់ចាំអនុម័ត</b>\nបន្ទប់: {$roomLabel}\nអ្នកជួល: {$tenant->full_name}\nវិក្កយបត្រ: {$invoice->invoice_no}\nទឹកប្រាក់: \$" . number_format((float) $payment->amount, 2));
 
                 return response()->json(['ok' => true]);
             }
 
-            // 3. /invoice - latest invoice (auto-generate PDF on demand if missing!)
+            // 3. /invoice - sends ALL current invoices (multi-room support!)
+            //    Supports optional filter: /invoice A-102 or /invoice 2026-12
             if ($command === '/invoice') {
-                $invoice = Invoice::with(['room.building', 'tenant', 'contract', 'meterReading'])
+                $baseQuery = Invoice::with(['room.building', 'tenant', 'contract', 'meterReading'])
                     ->where('tenant_id', $tenant->id)
-                    ->latest()
-                    ->first();
+                    ->orderByDesc('billing_month')
+                    ->orderByDesc('id');
 
-                if (! $invoice) {
+                $allInvoices = $baseQuery->get();
+
+                if ($allInvoices->isEmpty()) {
                     $bot->sendMessage($chatId, "មិនទាន់មានវិក្កយបត្រសម្រាប់អ្នកទេ។");
                     return response()->json(['ok' => true]);
                 }
 
-                $sentPdf = false;
-                try {
-                    if (! $invoice->pdf_path || ! Storage::disk('public')->exists($invoice->pdf_path)) {
-                        $relativePath = $pdfService->generateAndStore($invoice);
-                        $invoice->update(['pdf_path' => $relativePath]);
+                if ($argText !== '') {
+                    $needle = strtolower($argText);
+                    $invoicesToSend = $allInvoices->filter(function (Invoice $inv) use ($needle) {
+                        $roomLabel = strtolower($inv->room?->full_label ?? '');
+                        $roomNum = strtolower($inv->room?->room_number ?? '');
+                        return $inv->billing_month === $needle
+                            || strtolower($inv->invoice_no) === $needle
+                            || $roomLabel === $needle
+                            || $roomNum === $needle;
+                    });
+
+                    // If filtering by room, keep the latest invoice for that room
+                    if ($invoicesToSend->isNotEmpty() && ! preg_match('/^\d{4}-\d{2}$/', $needle)) {
+                        $invoicesToSend = collect([$invoicesToSend->first()]);
                     }
 
-                    $sentPdf = $bot->sendInvoicePdf($chatId, $invoice, Storage::disk('public')->path($invoice->pdf_path));
-                } catch (\Throwable $pdfError) {
-                    Log::error('Webhook /invoice PDF generation failed', [
-                        'invoice_id' => $invoice->id,
-                        'error' => $pdfError->getMessage(),
-                    ]);
+                    if ($invoicesToSend->isEmpty()) {
+                        $bot->sendMessage($chatId, "រកមិនឃើញវិក្កយបត្រសម្រាប់ <b>{$argText}</b> ទេ។\nបន្ទប់របស់អ្នក៖ {$tenant->active_room_labels}");
+                        return response()->json(['ok' => true]);
+                    }
+                } else {
+                    // Send ALL unpaid/partial/overdue invoices + latest invoice for EVERY rented room!
+                    $latestPerRoom = $allInvoices->groupBy('room_id')->map(fn ($group) => $group->first())->values();
+                    $unpaid = $allInvoices->whereIn('status', ['unpaid', 'partial', 'overdue']);
+                    $invoicesToSend = $unpaid->merge($latestPerRoom)->unique('id')->sortBy([
+                        ['billing_month', 'desc'],
+                        ['room_id', 'asc'],
+                    ])->values();
                 }
 
-                if (! $sentPdf) {
-                    $bot->sendMessage($chatId, sprintf(
-                        "📄 <b>វិក្កយបត្រ %s</b>\nបន្ទប់: %s | ខែ: %s\nសរុប: \$%s\nបានបង់: \$%s\nនៅខ្វះ: \$%s\nស្ថានភាព: <b>%s</b>",
-                        $invoice->invoice_no,
-                        $invoice->room?->full_label ?? '-',
-                        $invoice->billing_month,
-                        number_format((float) $invoice->total_amount, 2),
-                        number_format((float) $invoice->paid_amount, 2),
-                        number_format((float) $invoice->balance_due, 2),
-                        strtoupper($invoice->status)
-                    ));
+                foreach ($invoicesToSend as $invoice) {
+                    $sentPdf = false;
+                    try {
+                        if (! $invoice->pdf_path || ! Storage::disk('public')->exists($invoice->pdf_path)) {
+                            $relativePath = $pdfService->generateAndStore($invoice);
+                            $invoice->update(['pdf_path' => $relativePath]);
+                        }
+
+                        $sentPdf = $bot->sendInvoicePdf($chatId, $invoice, Storage::disk('public')->path($invoice->pdf_path));
+                    } catch (\Throwable $pdfError) {
+                        Log::error('Webhook /invoice PDF generation failed', [
+                            'invoice_id' => $invoice->id,
+                            'error' => $pdfError->getMessage(),
+                        ]);
+                    }
+
+                    if (! $sentPdf) {
+                        $bot->sendMessage($chatId, sprintf(
+                            "📄 <b>វិក្កយបត្រ %s</b>\nបន្ទប់: %s | ខែ: %s\nសរុប: \$%s\nបានបង់: \$%s\nនៅខ្វះ: \$%s\nស្ថានភាព: <b>%s</b>",
+                            $invoice->invoice_no,
+                            $invoice->room?->full_label ?? '-',
+                            $invoice->billing_month,
+                            number_format((float) $invoice->total_amount, 2),
+                            number_format((float) $invoice->paid_amount, 2),
+                            number_format((float) $invoice->balance_due, 2),
+                            strtoupper($invoice->status)
+                        ));
+                    }
+                }
+
+                // Multi-room combined summary message!
+                if ($invoicesToSend->count() > 1) {
+                    $totalDue = $invoicesToSend->sum(fn ($i) => $i->balance_due);
+                    $summaryLines = ["📊 <b>សរុបវិក្កយបត្រទាំង {$invoicesToSend->count()} បន្ទប់:</b>"];
+                    foreach ($invoicesToSend as $inv) {
+                        $summaryLines[] = "• បន្ទប់ <b>{$inv->room?->full_label}</b> ({$inv->billing_month}) | {$inv->invoice_no} | \$" . number_format((float) $inv->total_amount, 2) . " ({$inv->status})";
+                    }
+                    $summaryLines[] = "\n💵 ទឹកប្រាក់នៅខ្វះសរុប: <b>\$" . number_format((float) $totalDue, 2) . "</b>";
+                    $summaryLines[] = "💡 ពេលផ្ញើ Slip សូមសរសេរលេខបន្ទប់ក្នុង caption (ឧ. <code>A-101</code>)";
+                    $bot->sendMessage($chatId, implode("\n", $summaryLines));
                 }
 
                 return response()->json(['ok' => true]);
             }
 
-            // 4. /history - last 5 invoices
+            // 4. /history - last 10 invoices with room labels
             if ($command === '/history') {
-                $invoices = Invoice::where('tenant_id', $tenant->id)->latest()->limit(5)->get();
+                $invoices = Invoice::with('room.building')
+                    ->where('tenant_id', $tenant->id)
+                    ->orderByDesc('billing_month')
+                    ->orderByDesc('id')
+                    ->limit(10)
+                    ->get();
+
                 if ($invoices->isEmpty()) {
                     $bot->sendMessage($chatId, "មិនទាន់មានប្រវត្តិវិក្កយបត្រទេ។");
                     return response()->json(['ok' => true]);
                 }
 
-                $lines = ["<b>ប្រវត្តិវិក្កយបត្រ 5 ខែចុងក្រោយ:</b>"];
+                $lines = ["<b>ប្រវត្តិវិក្កយបត្រ ({$invoices->count()} ចុងក្រោយ):</b>"];
                 foreach ($invoices as $inv) {
-                    $lines[] = "• {$inv->billing_month} | {$inv->invoice_no} | \$" . number_format((float) $inv->total_amount, 2) . " ({$inv->status})";
+                    $roomLabel = $inv->room?->full_label ?? '-';
+                    $lines[] = "• {$inv->billing_month} | <b>{$roomLabel}</b> | {$inv->invoice_no} | \$" . number_format((float) $inv->total_amount, 2) . " ({$inv->status})";
                 }
 
                 $bot->sendMessage($chatId, implode("\n", $lines));
                 return response()->json(['ok' => true]);
             }
 
-            // 5. /repair <description>
+            // 5. /repair [room] <description>
             if ($command === '/repair') {
-                $desc = trim(substr($text, strlen($firstWord)));
-                if ($desc === '') {
-                    $bot->sendMessage($chatId, "សូមសរសេរបញ្ជាក់បញ្ហា បន្ទាប់ពី /repair\nឧទាហរណ៍: <code>/repair ម៉ាស៊ីនត្រជាក់មិនត្រជាក់</code>");
+                if ($argText === '') {
+                    $bot->sendMessage($chatId, "សូមសរសេរបញ្ជាក់បញ្ហា បន្ទាប់ពី /repair\nឧទាហរណ៍: <code>/repair ម៉ាស៊ីនត្រជាក់មិនត្រជាក់</code>\nឬបើមានច្រើនបន្ទប់: <code>/repair A-101 ម៉ាស៊ីនត្រជាក់មិនត្រជាក់</code>");
                     return response()->json(['ok' => true]);
                 }
 
-                $this->createRepairTicket($tenant, $desc, null, $bot, $chatId);
+                $this->createRepairTicket($tenant, $argText, null, $bot, $chatId);
                 return response()->json(['ok' => true]);
             }
 
             // Default help menu
-            $bot->sendMessage($chatId, "សួស្តី <b>{$tenant->full_name}</b>!\nពាក្យបញ្ជាដែលអាចប្រើបាន:\n• /invoice - មើលវិក្កយបត្រថ្មី\n• /history - ប្រវត្តិបង់ប្រាក់\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល\n• ផ្ញើរូបភាព Slip ដើម្បីផ្ញើភស្តុតាងបង់ប្រាក់");
+            $bot->sendMessage($chatId, "សួស្តី <b>{$tenant->full_name}</b> (បន្ទប់: <b>{$tenant->active_room_labels}</b>)!\nពាក្យបញ្ជាដែលអាចប្រើបាន:\n• /invoice - មើលវិក្កយបត្រគ្រប់បន្ទប់ (ឬ /invoice A-101)\n• /history - ប្រវត្តិបង់ប្រាក់\n• /repair <i>បញ្ហា</i> - រាយការណ៍ជួសជុល\n• ផ្ញើរូបភាព Slip ដើម្បីផ្ញើភស្តុតាងបង់ប្រាក់");
         } catch (\Throwable $e) {
             Log::error('Telegram webhook exception', [
                 'error' => $e->getMessage(),
@@ -214,12 +279,56 @@ class TelegramWebhookController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    protected function matchInvoiceFromText($invoices, string $text): ?Invoice
+    {
+        $clean = strtolower(trim($text));
+        if ($clean === '') {
+            return null;
+        }
+
+        foreach ($invoices as $inv) {
+            if (str_contains($clean, strtolower($inv->invoice_no))) {
+                return $inv;
+            }
+            $label = strtolower($inv->room?->full_label ?? '');
+            if ($label !== '' && str_contains($clean, $label)) {
+                return $inv;
+            }
+            $num = strtolower($inv->room?->room_number ?? '');
+            if ($num !== '' && preg_match('/\b' . preg_quote($num, '/') . '\b/', $clean)) {
+                return $inv;
+            }
+        }
+
+        return null;
+    }
+
     protected function createRepairTicket(Tenant $tenant, string $description, ?string $imagePath, TelegramBotService $bot, string $chatId): void
     {
-        $room = $tenant->activeContract?->room;
-        if (! $room) {
+        $contracts = $tenant->relationLoaded('activeContracts')
+            ? $tenant->activeContracts
+            : $tenant->activeContracts()->with('room.building')->get();
+
+        if ($contracts->isEmpty()) {
             $bot->sendMessage($chatId, "រកមិនឃើញបន្ទប់សកម្មសម្រាប់គណនីរបស់អ្នកទេ។");
             return;
+        }
+
+        $room = $contracts->first()->room;
+        $firstToken = preg_split('/\s+/', trim($description))[0] ?? '';
+        $needle = strtolower($firstToken);
+
+        foreach ($contracts as $c) {
+            $label = strtolower($c->room?->full_label ?? '');
+            $num = strtolower($c->room?->room_number ?? '');
+            if ($needle !== '' && ($needle === $label || $needle === $num)) {
+                $room = $c->room;
+                $stripped = trim(substr(trim($description), strlen($firstToken)));
+                if ($stripped !== '') {
+                    $description = $stripped;
+                }
+                break;
+            }
         }
 
         $ticketNo = sprintf('MNT-%s-%03d', now()->format('Ym'), MaintenanceTicket::count() + 1);

@@ -36,7 +36,17 @@
                                 <a href="{{ route('tenants.show', $tenant) }}" class="hover:text-indigo-600">{{ $tenant->full_name }}</a>
                             </td>
                             <td class="px-5 py-3">{{ $tenant->phone }}</td>
-                            <td class="px-5 py-3">{{ $tenant->activeContract?->room?->full_label ?? '—' }}</td>
+                            <td class="px-5 py-3">
+                                @if ($tenant->activeContracts->isNotEmpty())
+                                    <div class="flex flex-wrap gap-1">
+                                        @foreach ($tenant->activeContracts as $ac)
+                                            <span class="text-xs px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-medium">{{ $ac->room?->full_label }}</span>
+                                        @endforeach
+                                    </div>
+                                @else
+                                    <span class="text-slate-400">—</span>
+                                @endif
+                            </td>
                             <td class="px-5 py-3">
                                 @if ($tenant->isTelegramLinked())
                                     <span class="text-xs px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 font-medium">Linked</span>

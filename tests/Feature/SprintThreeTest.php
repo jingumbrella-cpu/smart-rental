@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Contract;
 use App\Models\Invoice;
 use App\Models\MaintenanceTicket;
 use App\Models\Payment;
+use App\Models\Room;
 use App\Models\Tenant;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,5 +118,77 @@ class SprintThreeTest extends TestCase
         $otherInvoice->refresh();
         $this->assertNotNull($otherInvoice->pdf_path);
         Storage::disk('public')->assertExists($otherInvoice->pdf_path);
+    }
+
+    public function test_multi_room_tenant_receives_all_invoices_and_matches_room_commands(): void
+    {
+        $tenant = Tenant::whereHas('contracts', fn ($q) => $q->where('status', 'active'))->firstOrFail();
+        $tenant->update(['telegram_chat_id' => '777666', 'telegram_linked_at' => now()]);
+
+        // Give the same tenant a 2nd rented room + invoice
+        $secondRoom = Room::where('status', 'available')->firstOrFail();
+        $secondContract = Contract::create([
+            'contract_no' => 'CTR-MULTI-002',
+            'room_id' => $secondRoom->id,
+            'tenant_id' => $tenant->id,
+            'start_date' => now()->startOfMonth(),
+            'end_date' => now()->addYear(),
+            'monthly_rent' => 250.00,
+            'deposit_amount' => 250.00,
+            'extra_service_fee' => 10.00,
+            'billing_day' => 1,
+            'status' => 'active',
+        ]);
+        $secondRoom->update(['status' => 'occupied']);
+
+        $secondInvoice = Invoice::create([
+            'invoice_no' => 'INV-MULTI-002',
+            'contract_id' => $secondContract->id,
+            'room_id' => $secondRoom->id,
+            'tenant_id' => $tenant->id,
+            'billing_month' => now()->format('Y-m'),
+            'room_rent' => 250.00,
+            'electricity_cost' => 20.00,
+            'water_cost' => 5.00,
+            'extra_services' => 10.00,
+            'total_amount' => 285.00,
+            'paid_amount' => 0,
+            'due_date' => now()->addDays(7),
+            'status' => 'unpaid',
+        ]);
+
+        // 1. /invoice must send BOTH invoices (2 sendDocument calls) + summary message
+        $this->postJson('/telegram/webhook', [
+            'message' => ['chat' => ['id' => 777666], 'text' => '/invoice'],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => 'secret123'])->assertOk();
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/sendDocument') && str_contains($req->body(), 'INV-MULTI-002'));
+        $docCalls = collect(Http::recorded())->filter(fn ($pair) => str_contains($pair[0]->url(), '/sendDocument'))->count();
+        $this->assertGreaterThanOrEqual(2, $docCalls);
+
+        // 2. Photo slip with room label in caption attaches to the 2nd room's exact invoice
+        $roomLabel = $secondRoom->fresh('building')->full_label;
+        $this->postJson('/telegram/webhook', [
+            'message' => [
+                'chat' => ['id' => 777666],
+                'photo' => [['file_id' => 'multi_slip_1']],
+                'caption' => "Paid {$roomLabel}",
+            ],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => 'secret123'])->assertOk();
+
+        $this->assertDatabaseHas('payments', [
+            'invoice_id' => $secondInvoice->id,
+            'status' => 'pending',
+        ]);
+
+        // 3. /repair with room label targets the exact 2nd room
+        $this->postJson('/telegram/webhook', [
+            'message' => ['chat' => ['id' => 777666], 'text' => "/repair {$roomLabel} Leaking sink"],
+        ], ['X-Telegram-Bot-Api-Secret-Token' => 'secret123'])->assertOk();
+
+        $this->assertDatabaseHas('maintenance_tickets', [
+            'room_id' => $secondRoom->id,
+            'description' => 'Leaking sink',
+        ]);
     }
 }

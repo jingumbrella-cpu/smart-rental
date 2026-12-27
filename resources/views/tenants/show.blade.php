@@ -82,18 +82,19 @@
                 <div class="overflow-x-auto">
                     <table class="w-full text-sm text-left">
                         <thead class="bg-slate-50 text-xs text-slate-500">
-                            <tr><th class="px-5 py-2.5">លេខ</th><th class="px-5 py-2.5">ខែ</th><th class="px-5 py-2.5 text-right">សរុប</th><th class="px-5 py-2.5">ស្ថានភាព</th></tr>
+                            <tr><th class="px-5 py-2.5">លេខ</th><th class="px-5 py-2.5">បន្ទប់</th><th class="px-5 py-2.5">ខែ</th><th class="px-5 py-2.5 text-right">សរុប</th><th class="px-5 py-2.5">ស្ថានភាព</th></tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse ($tenant->invoices as $inv)
-                                <tr>
-                                    <td class="px-5 py-2.5 font-medium">{{ $inv->invoice_no }}</td>
+                                <tr class="hover:bg-slate-50">
+                                    <td class="px-5 py-2.5 font-medium"><a href="{{ route('invoices.show', $inv) }}" class="text-indigo-600 hover:underline">{{ $inv->invoice_no }}</a></td>
+                                    <td class="px-5 py-2.5 text-xs font-medium text-slate-700">{{ $inv->room?->full_label ?? '—' }}</td>
                                     <td class="px-5 py-2.5">{{ $inv->billing_month }}</td>
                                     <td class="px-5 py-2.5 text-right">${{ number_format($inv->total_amount, 2) }}</td>
-                                    <td class="px-5 py-2.5 text-xs">{{ $inv->status }}</td>
+                                    <td class="px-5 py-2.5 text-xs uppercase">{{ $inv->status }}</td>
                                 </tr>
                             @empty
-                                <tr><td colspan="4" class="px-5 py-6 text-center text-slate-400">មិនទាន់មានវិក្កយបត្រទេ។</td></tr>
+                                <tr><td colspan="5" class="px-5 py-6 text-center text-slate-400">មិនទាន់មានវិក្កយបត្រទេ។</td></tr>
                             @endforelse
                         </tbody>
                     </table>

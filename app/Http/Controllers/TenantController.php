@@ -11,7 +11,7 @@ class TenantController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Tenant::with(['activeContract.room.building']);
+        $query = Tenant::with(['activeContracts.room.building']);
 
         if ($request->filled('search')) {
             $search = $request->string('search')->trim();
@@ -60,8 +60,8 @@ class TenantController extends Controller
     {
         $tenant->load([
             'contracts.room.building',
-            'invoices' => fn ($q) => $q->latest()->limit(10),
-            'maintenanceTickets' => fn ($q) => $q->latest()->limit(5),
+            'invoices' => fn ($q) => $q->with('room.building')->orderByDesc('billing_month')->orderByDesc('id')->limit(20),
+            'maintenanceTickets' => fn ($q) => $q->with('room.building')->latest()->limit(5),
         ]);
 
         return view('tenants.show', compact('tenant'));

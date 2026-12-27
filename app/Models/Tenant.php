@@ -51,6 +51,22 @@ class Tenant extends Model
         return $this->hasOne(Contract::class)->where('status', 'active')->latestOfMany();
     }
 
+    public function activeContracts(): HasMany
+    {
+        return $this->hasMany(Contract::class)->where('status', 'active');
+    }
+
+    public function getActiveRoomLabelsAttribute(): string
+    {
+        $contracts = $this->relationLoaded('activeContracts')
+            ? $this->activeContracts
+            : $this->activeContracts()->with('room.building')->get();
+
+        $labels = $contracts->map(fn ($c) => $c->room?->full_label)->filter()->unique()->values();
+
+        return $labels->isNotEmpty() ? $labels->implode(', ') : '—';
+    }
+
     public function invoices(): HasMany
     {
         return $this->hasMany(Invoice::class);
